@@ -1,35 +1,53 @@
 # Genie Floorplan
 
-[עברית](README.he.md) · [Try the offline demo](handoff/current-preview.html) · [Set up in Home Assistant](docs/ha-local.md) · [HACS preparation](docs/hacs-install.md)
+[עברית](README.he.md) · [Live demo](https://ofershap.github.io/genie-floorplan/) · [Set up in Home Assistant](docs/ha-local.md) · [HACS notes](docs/hacs-install.md)
 
-Genie Floorplan makes a floor image into a Home Assistant dashboard. Draw rooms, place light markers, and choose the Home Assistant entities you want to control. Lights change where they are on the map, and the numbered rail switches floors. The editor and the dashboard both support English and Hebrew.
+**A 3D-style floorplan card and local integration for Home Assistant.** Turn rendered floor art into the smart-home dashboard itself: rooms glow where the lights are, floors sit on one rail, and the reader controls real Home Assistant entities from the map. The visual editor and dashboard work in English and Hebrew, including right-to-left layouts.
 
-![Genie Floorplan with six lights in a fictional entry floor](docs/screens/release-hero.png)
+[![HACS custom repository](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://www.hacs.xyz/docs/faq/custom_repositories/) [![Home Assistant 2026.12.2+](https://img.shields.io/badge/Home%20Assistant-2026.12.2%2B-41BDF5)](https://www.home-assistant.io/) [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Source preview.** The source is available here. The hosted demo and HACS listing are not live. All examples are fictional.
+![Genie Floorplan showing a furnished fictional entry floor with room-shaped lighting](docs/screens/release-hero.png)
 
-## Try it without Home Assistant
+## Try the demo
 
-Download [the standalone demo](handoff/current-preview.html) and open the downloaded file in a browser. It runs offline. Change floors, switch lights, adjust brightness and color, and try the floor scenes. Nothing is saved or sent from the browser. The controls cannot operate real devices.
+Open the [live demo](https://ofershap.github.io/genie-floorplan/) or download [the standalone demo](handoff/current-preview.html). The house is fictional. Change floors, switch lights, adjust brightness and color, and try floor scenes without installing Home Assistant. Nothing is saved or sent from the browser, and the controls cannot operate real devices.
 
 ![Short recording of changing floors and lighting in the offline example](docs/screens/release-walkthrough.gif)
 
-## Set up a test home
+## Why it feels different
 
-1. Install the local integration and the generic JavaScript resource by following [the setup guide](docs/ha-local.md). Start with the fictional package on a separate HA instance.
-2. Add an editor card and a reader card with the same `home` ID. In the editor, choose a floor image, draw the room and light polygons, move the marker and choose an entity.
-3. Preview before saving. Preview controls simulate; only the reader sends authorized commands. Save locally and reopen the reader.
+- **The house is the interface.** Touch the room on the plan instead of hunting for an entity name in a list.
+- **Lighting has a place.** Room-shaped masks light the area around each fixture, so the map shows what changed without reading a row of states.
+- **Floors stay together.** A numbered rail moves between entry, upper and lower floors while the same controls stay in reach.
+- **The editor is visual.** Upload floor art, trace rooms and light areas, place markers, bind Home Assistant entities, preview, then save locally.
+- **Real Home Assistant control.** The reader controls lights, covers and floor scenes directly. Climate, media, vacuums, cameras and locks open Home Assistant's native controls.
+- **English and Hebrew are first-class.** Strings, layout, keyboard direction and accessible labels switch together, including RTL.
+- **Local by design.** Private floor art and entity bindings belong behind Home Assistant authentication, not in public `www` storage or dashboard YAML.
 
-The reader supports lights, covers, floor scenes, and sensor readings. It opens Home Assistant's own controls for climate, media, vacuums, cameras and locks. There is no fixed floor count; practical capacity depends on the combined image size. Images, masks and an entity list never belong in `www`, public storage or Lovelace YAML. The local package is returned to HA administrators through the authenticated session.
+## Install
+
+### HACS
+
+Add `https://github.com/ofershap/genie-floorplan` to HACS as a custom **Integration** repository, then install the latest reviewed release. Follow the [HACS notes](docs/hacs-install.md) and [local setup](docs/ha-local.md). The default HACS catalog submission is in progress; this repository is not claiming a default listing yet.
+
+### Manual setup
+
+Follow [the local setup guide](docs/ha-local.md). Start with the fictional package on a separate Home Assistant instance before using private floor art.
+
+## What it is not
+
+- It is not a 3D modeling tool or a real-time 3D engine. It uses pre-rendered 3D-style floor images with interactive room masks.
+- It is not a cloud dashboard. There is no account, telemetry service or external control path; Home Assistant remains the control system.
+- It does not ask you to publish your home. The public demo and screenshots use a fictional house.
 
 ## Build and contribute
 
 - [Configuration example](examples/synthetic-house.json) and [binding examples](docs/ha-local.md#home-package)
 - [Preparing renderings, with or without AI](docs/rendering.md)
-- [Architecture](docs/architecture.md) and [verification](docs/verification.md)
+- [Architecture](docs/architecture.md), [privacy boundary](docs/privacy.md), and [verification](docs/verification.md)
 - [Roadmap](docs/roadmap.md), [contributing](CONTRIBUTING.md), and [release checklist](docs/release-checklist.md)
 
-Created by [Ofer Shapira](https://github.com/ofershap), inspired by his own smart home experience with [Ginnie](https://ginnie.co.il/?utm_source=chatgpt.com), and built for the [Home Assistant](https://www.home-assistant.io/) community. Independent project; not officially affiliated with or endorsed by Ginnie or Home Assistant. [Ofer's website](https://ofershapira.com/) · [HACS](https://www.hacs.xyz/)
+Created by [Ofer Shapira](https://github.com/ofershap), inspired by his own smart home experience with [Ginnie](https://ginnie.co.il/), and built for the [Home Assistant](https://www.home-assistant.io/) community. Independent project; not officially affiliated with or endorsed by Ginnie or Home Assistant. [Ofer's website](https://ofershapira.com/) · [HACS](https://www.hacs.xyz/)
 
 ## License
 
