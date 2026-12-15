@@ -4,7 +4,9 @@
 
 [English](README.md) · [הדגמה חיה](https://ofershap.github.io/genie-floorplan/) · [התקנה ב־Home Assistant](docs/ha-local.md) · [הערות HACS](docs/hacs-install.md)
 
-**כרטיס מפת בית בסגנון תלת־ממד ורכיב מקומי ל־Home Assistant.** הכלי הופך הדמיית קומה לדשבורד עצמו: החדרים נדלקים במקום שלהם, הקומות מחוברות בסרגל אחד, וכרטיס התצוגה מפעיל ישויות אמיתיות ישירות מהמפה. העורך והדשבורד עובדים בעברית ובאנגלית, כולל פריסה מימין לשמאל.
+**הפכו את Home Assistant לדשבורד בית אינטראקטיבי בסגנון תלת־ממד בעזרת סוכן AI.** התחילו מתוכנית קומה ותמונות חדרים. הסוכן יעזור לבנות את המפה, וג׳יני יפעיל אותה מקומית. החדרים נדלקים על המפה, התריסים נפתחים ונסגרים לפי מצבם ב־Home Assistant, וכל הקומות מופיעות בדשבורד אחד. העורך והתצוגה עובדים בעברית ובאנגלית.
+
+[![Build your home with AI](https://img.shields.io/badge/Build%20your%20home%20with%20AI-Setup%20guide-137C73?style=for-the-badge)](AI-SETUP.md)
 
 [![מאגר HACS מותאם](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://www.hacs.xyz/docs/faq/custom_repositories/) [![תמיכה ב־Home Assistant 2026.12.2 ומעלה](https://img.shields.io/badge/Home%20Assistant-2026.12.2%2B-41BDF5)](https://www.home-assistant.io/) [![רישיון MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![בדיקת HACS](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml) [![בדיקת Hassfest](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml)

@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Genie Floorplan local home package",
+  "description": "Structural rules for scene version 1. Run the local CLI for content, geometry, references and size.",
+  "type": "object",
+  "properties": {
+    "scene": {
+      "$ref": "#/$defs/scene"
+    },
+    "assets": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/key"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$",
+        "maxLength": 8500000
+      }
+    },
+    "bindings": {
+      "$ref": "#/$defs/bindings"
+    }
+  },
+  "required": [
+    "scene",
+    "assets",
+    "bindings"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^(?!(?:constructor|prototype)$)[a-z][a-z0-9_-]{0,63}$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 150,
+      "pattern": "\\S"
+    },
+    "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "polygon": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 100,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "$ref": "#/$defs/percent"
+        }
+      }
+    },
+    "room": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "nameEn": {
+          "$ref": "#/$defs/text"
+        },
+        "maskAsset": {
+          "$ref": "#/$defs/key"
+        },
+        "x": {
+          "$ref": "#/$defs/percent"
+        },
+        "y": {
+          "$ref": "#/$defs/percent"
+        },
+        "polygon": {
+          "$ref": "#/$defs/polygon"
+        },
+        "lightPolygon": {
+          "$ref": "#/$defs/polygon"
+        },
+        "demoOn": {
+          "type": "boolean"
+        },
+        "led": {
+          "type": "string",
+          "maxLength": 400,
+          "pattern": "^M [0-9.,]+(?: L [0-9.,]+)+$"
+        },
+        "fx": {
+          "$ref": "#/$defs/percent"
+        },
+        "fy": {
+          "$ref": "#/$defs/percent"
+        },
+        "fx2": {
+          "$ref": "#/$defs/percent"
+        },
+        "fy2": {
+          "$ref": "#/$defs/percent"
+        },
+        "rx": {
+          "$ref": "#/$defs/percent"
+        },
+        "ry": {
+          "$ref": "#/$defs/percent"
+        },
+        "rx2": {
+          "$ref": "#/$defs/percent"
+        },
+        "ry2": {
+          "$ref": "#/$defs/percent"
+        },
+        "feather": {
+          "$ref": "#/$defs/percent"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "x",
+        "y",
+        "maskAsset"
+      ],
+      "additionalProperties": false
+    },
+    "shutter": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "nameEn": {
+          "$ref": "#/$defs/text"
+        },
+        "x": {
+          "$ref": "#/$defs/percent"
+        },
+        "y": {
+          "$ref": "#/$defs/percent"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "height": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    },
+    "floor": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "labelEn": {
+          "$ref": "#/$defs/text"
+        },
+        "short": {
+          "$ref": "#/$defs/text"
+        },
+        "image": {
+          "$ref": "#/$defs/key"
+        },
+        "rooms": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/room"
+          }
+        },
+        "shutters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shutter"
+          },
+          "maxItems": 24
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "short",
+        "image",
+        "rooms"
+      ],
+      "additionalProperties": false
+    },
+    "scene": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "integer",
+          "const": 1
+        },
+        "floors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/floor"
+          }
+        },
+        "coverFloor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/key"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "version",
+        "floors"
+      ],
+      "additionalProperties": false
+    },
+    "bindings": {
+      "type": "object",
+      "properties": {
+        "lights": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?:light|switch)\\.[a-z0-9_]+$"
+          }
+        },
+        "covers": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?:cover)\\.[a-z0-9_]+$"
+          }
+        },
+        "shutters": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(?:cover)\\.[a-z0-9_]+$"
+          }
+        },
+        "devices": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?:cover|climate|media_player|vacuum|lock|camera|sensor|binary_sensor)\\.[a-z0-9_]+$"
+            },
+            "maxItems": 12,
+            "uniqueItems": true
+          }
+        },
+        "scenes": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/key"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(?:scene)\\.[a-z0-9_]+$"
+            },
+            "maxItems": 8,
+            "uniqueItems": true
+          }
+        },
+        "cover": {
+          "type": "string",
+          "pattern": "^cover\\.[a-z0-9_]+$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+}

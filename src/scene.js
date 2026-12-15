@@ -7,16 +7,24 @@ function parseScene(scene, assets) {
   const pct = n => Number.isFinite(n) && n >= 0 && n <= 100;
   const raster = k => {
     const v = key(k) && Object.hasOwn(assets,k) && assets[k];
-    if(typeof v !== 'string' || !/^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/]+={0,2}$/i.test(v) || v.length > 24_000_000) fail();
+    if(typeof v !== 'string' || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v) || v.length > 8_500_000) fail();
     return v;
   };
   if(!plain(scene)||scene.version!==1||!plain(assets)||!Array.isArray(scene.floors)||scene.floors.length===0)fail();
-  const floorIds=new Set(),roomIds=new Set();
+  const floorIds=new Set(),roomIds=new Set(),shutterIds=new Set();
   const floors=scene.floors.map(f=>{
     if(!plain(f)||!key(f.id)||floorIds.has(f.id)||!label(f.label)||!label(f.short)||!Array.isArray(f.rooms)||f.rooms.length===0)fail();
     floorIds.add(f.id);
     if(f.labelEn!==undefined&&!label(f.labelEn))fail();
-    return {id:f.id,label:f.label,short:f.short,labelEn:f.labelEn,src:raster(f.image),rooms:f.rooms.map(r=>{
+    const rawShutters=Object.hasOwn(f,'shutters')?f.shutters:[];
+    if(!Array.isArray(rawShutters)||rawShutters.length>24)fail();
+    const shutters=rawShutters.map(s=>{
+      if(!plain(s)||!key(s.id)||shutterIds.has(s.id)||!label(s.name)||(s.nameEn!==undefined&&!label(s.nameEn))
+         ||![s.x,s.y,s.width,s.height].every(pct)||Math.min(s.width,s.height)<1||s.x+s.width>100.000000001||s.y+s.height>100.000000001)fail();
+      shutterIds.add(s.id);
+      return {id:s.id,name:s.name,nameEn:s.nameEn,x:s.x,y:s.y,width:s.width,height:s.height};
+    });
+    return {shutters,id:f.id,label:f.label,short:f.short,labelEn:f.labelEn,src:raster(f.image),rooms:f.rooms.map(r=>{
       if(!plain(r)||!key(r.id)||roomIds.has(r.id)||!label(r.name)||!pct(r.x)||!pct(r.y))fail();
       roomIds.add(r.id);
       if(r.nameEn!==undefined&&!label(r.nameEn))fail();

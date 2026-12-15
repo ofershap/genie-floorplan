@@ -18,6 +18,7 @@ MAX_BYTES = 12 * 1024 * 1024
 MAX_EDIT_BYTES = 3_600_000
 DOMAIN = 'genie_floorplan'
 MAX_VIEWERS = 1024
+MAX_SHUTTERS_PER_FLOOR = 24
 USER_ID = re.compile(r'[a-f0-9]{32}')
 KEY = re.compile(r'[a-z][a-z0-9_-]{0,63}')
 ENTITY = re.compile(r'([a-z_]+)\.[a-z0-9_]+')
@@ -108,7 +109,7 @@ def _polygon(value):
 
 
 def _text(value):
-    return isinstance(value, str) and 0 < len(value.strip()) <= 150
+    return isinstance(value, str) and 0 < len(value) <= 150 and bool(value.strip())
 
 
 def _entity(value, domains):
@@ -137,16 +138,30 @@ def validate_home(home):
         raise ValueError('Invalid home package')
     scene,assets,bindings = (home[key] for key in ('scene','assets','bindings'))
     floors=scene.get('floors')
-    if scene.get('version')!=1 or not isinstance(floors,list) or not floors or set(scene)-{'version','floors','coverFloor'}:
+    if type(scene.get('version')) is not int or scene['version']!=1 or not isinstance(floors,list) or not floors or set(scene)-{'version','floors','coverFloor'}:
         raise ValueError('Invalid scene')
-    expected=set(); floor_ids=set(); room_ids=set()
+    expected=set(); floor_ids=set(); room_ids=set(); shutter_ids=set()
     for floor in floors:
-        if (not isinstance(floor,dict) or set(floor)-{'id','label','short','labelEn','image','rooms'}
+        if (not isinstance(floor,dict) or set(floor)-{'id','label','short','labelEn','image','rooms','shutters'}
             or not _key(floor.get('id')) or floor['id'] in floor_ids or not _key(floor.get('image'))
             or not all(_text(floor.get(key)) for key in ('label','short')) or 'labelEn' in floor and not _text(floor['labelEn'])
             or not isinstance(floor.get('rooms'),list) or not floor['rooms']):
             raise ValueError('Invalid floor')
         floor_ids.add(floor['id']);expected.add(floor['image'])
+        shutters = floor.get('shutters', [])
+        if not isinstance(shutters, list) or len(shutters) > MAX_SHUTTERS_PER_FLOOR:
+            raise ValueError('Invalid floor shutters')
+        for shutter in shutters:
+            if (not isinstance(shutter, dict)
+                or set(shutter) - {'id', 'name', 'nameEn', 'x', 'y', 'width', 'height'}
+                or not _key(shutter.get('id')) or shutter['id'] in shutter_ids
+                or not _text(shutter.get('name')) or 'nameEn' in shutter and not _text(shutter['nameEn'])
+                or not all(_pct(shutter.get(k)) for k in ('x', 'y', 'width', 'height'))
+                or min(shutter['width'], shutter['height']) < 1
+                or shutter['x'] + shutter['width'] > 100.000000001
+                or shutter['y'] + shutter['height'] > 100.000000001):
+                raise ValueError('Invalid shutter rectangle')
+            shutter_ids.add(shutter['id'])
         for room in floor['rooms']:
             geometry={'fx','fy','fx2','fy2','rx','ry','rx2','ry2','feather'}
             if (not isinstance(room,dict) or set(room)-({'id','name','nameEn','x','y','maskAsset','polygon','lightPolygon','led','demoOn'}|geometry)
@@ -158,13 +173,14 @@ def validate_home(home):
                 or 'led' in room and (not isinstance(room['led'],str) or len(room['led'])>400 or not re.fullmatch(r'M [\d.,]+(?: L [\d.,]+)+',room['led']))):
                 raise ValueError('Invalid room')
             room_ids.add(room['id']);expected.add(room['maskAsset'])
-    if (scene.get('coverFloor') is not None and scene['coverFloor'] not in floor_ids) or set(assets)!=expected:
+    cover_floor = scene.get('coverFloor')
+    if (cover_floor is not None and (not _key(cover_floor) or cover_floor not in floor_ids)) or set(assets)!=expected:
         raise ValueError('Invalid assets')
     for asset in assets.values():
         _raster(asset)
-    if set(bindings)-{'cover','covers','lights','devices','scenes'} or 'cover' in bindings and not _entity(bindings['cover'],{'cover'}):
+    if set(bindings)-{'cover','covers','shutters','lights','devices','scenes'} or 'cover' in bindings and not _entity(bindings['cover'],{'cover'}):
         raise ValueError('Invalid bindings')
-    for name,allowed,ids,limit in [('lights',{'light','switch'},room_ids,0),('covers',{'cover'},floor_ids,0),('devices',DOMAINS,room_ids,12),('scenes',{'scene'},floor_ids,8)]:
+    for name,allowed,ids,limit in [('lights',{'light','switch'},room_ids,0),('covers',{'cover'},floor_ids,0),('shutters',{'cover'},shutter_ids,0),('devices',DOMAINS,room_ids,12),('scenes',{'scene'},floor_ids,8)]:
         items=bindings.get(name,{})
         if not isinstance(items,dict) or set(items)-ids:
             raise ValueError('Invalid binding location')
@@ -179,6 +195,13 @@ def validate_home(home):
 def _encode(home, viewers):
     document = {**home, 'viewer_ids': sorted(viewers)} if viewers else home
     return json.dumps(document, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
+
+
+def validate_editable_home(home):
+    """Apply the same portable package rules as the authenticated save."""
+    if len(_encode(home, [])) > MAX_EDIT_BYTES:
+        raise ValueError('Home package too large')
+    validate_home(home)
 
 
 def _replace(folder, filename, raw):
@@ -204,9 +227,7 @@ def _replace(folder, filename, raw):
 def save_home(config_dir, home_id, home, expected):
     if not _key(home_id):
         raise ValueError('Invalid home identifier')
-    if len(_encode(home, [])) > MAX_EDIT_BYTES:
-        raise ValueError('Home package too large')
-    validate_home(home)
+    validate_editable_home(home)
     filename = f'{home_id}.json'
     with _directory(config_dir, create=True) as folder:
         try:

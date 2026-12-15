@@ -32,11 +32,11 @@ def _member_bindings(bindings, user):
     filtered = {}
     if visible(bindings.get('cover')):
         filtered['cover'] = bindings['cover']
-    for key in ('lights', 'covers', 'devices', 'scenes'):
+    for key in ('lights', 'covers', 'shutters', 'devices', 'scenes'):
         entries = bindings.get(key)
         if not isinstance(entries, dict):
             continue
-        if key in ('lights', 'covers'):
+        if key in ('lights', 'covers', 'shutters'):
             filtered[key] = {location: value for location, value in entries.items() if visible(value)}
         else:
             filtered[key] = {location: [eid for eid in value if visible(eid)]
