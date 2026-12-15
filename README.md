@@ -2,7 +2,9 @@
 
 [עברית](README.he.md) · [Live demo](https://ofershap.github.io/genie-floorplan/) · [Set up in Home Assistant](docs/ha-local.md) · [HACS notes](docs/hacs-install.md)
 
-**A 3D-style floorplan card and local integration for Home Assistant.** Turn rendered floor art into the smart-home dashboard itself: rooms glow where the lights are, floors sit on one rail, and the reader controls real Home Assistant entities from the map. The visual editor and dashboard work in English and Hebrew, including right-to-left layouts.
+**Turn your Home Assistant into an interactive 3D-style home dashboard with an AI agent.** Start with a floor plan and room photos. The agent helps build the map, and Genie runs it locally. Rooms glow where the lights are, placed shutters move with Home Assistant, and floors share one dashboard. The editor and reader work in English and Hebrew.
+
+[![Build your home with AI](https://img.shields.io/badge/Build%20your%20home%20with%20AI-Setup%20guide-137C73?style=for-the-badge)](AI-SETUP.md)
 
 [![HACS custom repository](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://www.hacs.xyz/docs/faq/custom_repositories/) [![Home Assistant 2026.12.2+](https://img.shields.io/badge/Home%20Assistant-2026.12.2%2B-41BDF5)](https://www.home-assistant.io/) [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![HACS validation](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml) [![Hassfest validation](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml)

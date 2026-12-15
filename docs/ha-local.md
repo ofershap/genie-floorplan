@@ -59,3 +59,15 @@ The editor compresses image uploads locally, strips image metadata, saves at mos
 Existing maps are admin-only until an administrator grants access. A view grant does not let a member edit the map or change access, and does not grant device permissions. The card hides bindings for entities the user cannot read. Native Home Assistant service calls and entity dialogs use the signed-in user's own permissions. Home Assistant dashboard visibility still applies separately; adding someone here does not give access to a restricted Lovelace dashboard.
 
 Revocation blocks the next map request. Reload an already-open reader to apply the new access rule; the integration cannot erase data that was already sent to an authorized browser. A map change and a viewer-list change both use the same revision, so a stale tab cannot overwrite a more recent edit or grant. Normal map saves preserve the existing viewer list.
+
+## Import or export a private JSON package
+
+1. Open the editor as an administrator. For a new map, add a reader and editor with the same unused `home` ID. For an existing map, check that you have the right `home` ID before replacing its draft.
+2. Choose **Choose JSON to import**, select the file from your device, and confirm **Use this package**. The editor opens it as an unsaved draft. Use **Preview** and check the entity mappings first, especially if the file came from another Home Assistant server.
+3. Select **Save locally** to write the target map. Existing target viewer permissions stay in place. A new map starts admin-only; choose its viewers after the first save. If someone else saved the target while you were editing, reload after downloading your draft as a backup before retrying.
+
+Use **Download draft as JSON** to download the current valid draft, whether or not it has been saved yet. The file contains your floor images, masks, positions and entity mappings. It contains no viewer IDs, target map ID or revision. Keep it in private storage. Do not put it in `www`, a public link, GitHub or an external service. See the [schema and CLI guide](../AGENTS.md) to check it offline.
+
+## Place more than one shutter on a floor
+
+In **Placed shutters**, select **Add shutter** for each window, enter its name and rectangle in image percentages, and select its `cover.*` entity. The editor shows the rectangles over the floor image. On the dashboard they shade and retract with the entity's state. The control group shows open, close or position only when the entity supports the action. Controls use the signed-in account's HA permissions. A legacy single floor cover continues to work; remove its old binding if you move that device to a placed shutter.

@@ -34,7 +34,8 @@ class FixtureLight(LightEntity):
 ROOT = Path(__file__).resolve().parent.parent
 
 
-from write_synthetic_home import fixture
+from write_synthetic_home import fixture, shutter_fixture
+from ha_cover_fixture import add_fixture_covers
 
 async def recv(ws):
     return await asyncio.wait_for(ws.receive_json(), 8)
@@ -70,7 +71,7 @@ async def run(directory):
     h = HomeAssistant(directory)
     loader.async_setup(h)
     h.config.skip_pip = True
-    cfg = {'http': {'server_host': '127.0.0.1', 'server_port': port, 'ip_ban_enabled': False}, 'genie_floorplan': {}, 'light': {}}
+    cfg = {'http': {'server_host': '127.0.0.1', 'server_port': port, 'ip_ban_enabled': False}, 'genie_floorplan': {}, 'light': {}, 'cover': {}}
     assert await async_from_config_dict(cfg, h) is h
     assert 'genie_floorplan' in h.config.components
     admin = await h.auth.async_create_user('Synthetic admin', group_ids=[GROUP_ID_ADMIN])
@@ -79,6 +80,7 @@ async def run(directory):
     readonly = await h.auth.async_create_user('Synthetic readonly', group_ids=[GROUP_ID_READ_ONLY])
     restricted = await h.auth.async_create_user('Synthetic restricted', group_ids=[])
     await h.data[DATA_COMPONENT].async_add_entities([FixtureLight()])
+    await add_fixture_covers(h)
     assert admin.is_admin and not normal.is_admin
 
     async def token(user):
@@ -175,6 +177,31 @@ async def run(directory):
             assert (await request(session,base,a,'example'))['result']==altered
             assert 'viewer_ids' not in json.loads((homes/'example.json').read_bytes())
             print('Per-map ACL: legacy deny, stable-ID grants for one map, no denial payload, no reader ACL metadata, entity read policy, native HA read-only vs member control, admin-only ACL, stale write protection, content save preserves grants, revocation')
+            # Portable imports use the exact same endpoint and cannot carry ACLs.
+            multi=shutter_fixture()
+            imported=await request(session,base,a,'imported','save_home',home=multi,revision=None)
+            assert imported['success'],imported
+            added=await request(session,base,a,'imported','get_editable')
+            assert added['result']['home']==multi and added['result']['viewer_ids']==[]
+            assert (await request(session,base,n,'imported'))==regular
+            old=added['result']['revision']
+            supplied_acl=await request(session,base,a,'imported','save_home',home={**multi,'viewer_ids':[denied_user.id]},revision=old)
+            assert not supplied_acl['success'] and supplied_acl['error']['code']=='home_not_saved'
+            published=await request(session,base,a,'imported','save_viewers',revision=old,viewer_ids=[normal.id,readonly.id,restricted.id])
+            assert published['success']
+            reader=await request(session,base,n,'imported');assert reader['result']==multi
+            limited_reader=await request(session,base,limited,'imported')
+            assert limited_reader['result']['bindings']['shutters']=={}
+            cover_action={'domain':'cover','service':'open_cover','service_data':{'entity_id':'cover.fixture_west'}}
+            assert h.states.is_state('cover.fixture_west','closed')
+            no_cover=await request(session,base,ro,None,'call_service',**cover_action)
+            assert not no_cover['success'] and h.states.is_state('cover.fixture_west','closed')
+            yes_cover=await request(session,base,n,None,'call_service',**cover_action)
+            assert yes_cover['success'] and h.states.is_state('cover.fixture_west','open')
+            assert h.states.get('cover.fixture_east').attributes['current_position']==100
+            replaced=await request(session,base,a,'imported','save_home',home=fixture(),revision=published['result']['revision'])
+            assert replaced['success'] and (await request(session,base,n,'imported'))['result']==fixture()
+            print('Portable JSON: fresh target admin-only, no ACL import, filtered shutter bindings, native cover permission enforcement, and target viewers retained on replacement')
             assert not list(homes.glob('.genie-write-*'))
             print('Editor: real admin read/write, signed-out and member denial, invalid image denial, durable exact readback, concurrent conflict and private file mode')
         print(f'HA Core {version("homeassistant")}: loopback admin data; member and pre-auth denial; no static URL; invalid IDs, symlink, malformed and oversized fail closed; new connection retrieves correct data')

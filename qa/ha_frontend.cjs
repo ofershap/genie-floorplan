@@ -27,7 +27,9 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
           await p.goto(base+'/synthetic-fixture/permissions',{waitUntil:'domcontentloaded'});
           const editor=p.locator('genie-floorplan-editor');
           await editor.getByText('A Home Assistant administrator is required to edit this floorplan.').waitFor({timeout:12000});
-          A.equal(await editor.locator('#viewer-panel,.workspace-img img').count(),0);
+          A.equal(await editor.locator('#viewer-panel,.workspace-img img,#import-package,#export-package').count(),0);
+          await p.goto(base+'/synthetic-fixture/imported-reader',{waitUntil:'domcontentloaded'});
+          await card.getByText('You do not have permission to view this floorplan.').waitFor({timeout:12000});
         }else{
           await card.locator('#art').waitFor({timeout:15000});
           await card.locator('#art').evaluate(x=>x.decode());
@@ -71,10 +73,54 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
           await p.locator('genie-floorplan').locator('#art').waitFor({timeout:12000});
           await p.locator('genie-floorplan').getByRole('button',{name:/Fictional room from HA editor/}).waitFor();
 
+          await p.goto(base+'/synthetic-fixture/import-package',{waitUntil:'domcontentloaded'});
+          const importer=p.locator('genie-floorplan-editor');
+          await importer.locator('#import-package').waitFor();
+          const bad={name:'invalid.home.json',mimeType:'application/json',buffer:Buffer.from('{"viewer_ids":["fictional"]}')};
+          await importer.locator('#import-package').setInputFiles(bad);
+          await importer.locator('#messages').getByText(/אינו חבילת/).waitFor();
+          await importer.locator('#import-package').setInputFiles(input.import_path);
+          await importer.locator('#cancel-package').click();
+          A.equal(await importer.locator('.workspace-img img').count(),0);
+          await importer.locator('#import-package').setInputFiles(input.import_path);
+          await p.screenshot({path:path.join(shots,'v012-import-confirmation-he.png'),animations:'disabled'});
+          await importer.locator('#use-package').click();
+          await importer.locator('.workspace-img img').evaluate(x=>x.decode());
+          A.equal(await importer.locator('#editor-shutter-boxes rect').count(),2);
+          await p.setViewportSize({width:390,height:760});
+          await importer.locator('[data-edit-shutter="west-shutter"] summary').click();
+          A(await importer.locator('.options :is(input,select,button,summary)').evaluateAll(es=>es.filter(e=>e.offsetWidth).every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1})));
+          await p.evaluate(()=>scrollTo(0,0));
+          await p.screenshot({path:path.join(shots,'v012-import-editor-he-phone.png'),fullPage:true,animations:'disabled'});
+          await p.setViewportSize({width:1024,height:768});
+          const downloaded=p.waitForEvent('download');await importer.locator('#export-package').click();
+          const download=await downloaded; A.equal(download.suggestedFilename(),'genie-imported-fixture.home.json');
+          const exported=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
+          const source=JSON.parse(fs.readFileSync(input.import_path,'utf8'));
+          A.deepEqual(exported.scene,source.scene);A.deepEqual(exported.assets,source.assets);A.deepEqual(exported.bindings.shutters,source.bindings.shutters);
+          A(!Object.hasOwn(exported,'viewer_ids')&&!Object.hasOwn(exported,'revision'));
+          await importer.locator('#save').click();await importer.getByText('השינויים נשמרו ב־Home Assistant.',{exact:true}).waitFor();
+          await p.goto(base+'/synthetic-fixture/imported-reader',{waitUntil:'domcontentloaded'});
+          const reader=p.locator('genie-floorplan');
+          const west=reader.getByRole('button',{name:'West shutter: Open',exact:true});
+          await west.waitFor();A.equal(await reader.locator('.shutter-window').count(),2);
+          await reader.getByRole('button',{name:'East shutter: Close',exact:true}).click();
+          await west.click();
+          const w=reader.locator('#shutter-value-0'), ee=reader.locator('#shutter-value-1');
+          await w.getByText('100%',{exact:true}).waitFor();await ee.getByText('0%',{exact:true}).waitFor();
+          A.deepEqual(await reader.locator('.shutter-window').evaluateAll(a=>a.map(x=>x.style.getPropertyValue('--closure'))),['0','1']);
+          const slider=reader.getByRole('slider',{name:'West shutter: Position'});
+          await slider.focus();await slider.press('ArrowLeft');
+          await w.getByText('99%',{exact:true}).waitFor();
+          await p.screenshot({path:path.join(shots,'v012-two-native-shutters-en.png'),animations:'disabled'});
+          await reader.locator('#language').click();await p.setViewportSize({width:390,height:844});
+          A(await reader.locator('#shutter-controls').evaluate(x=>x.scrollWidth<=x.clientWidth));
+          await p.screenshot({path:path.join(shots,'v012-two-native-shutters-he-phone.png'),fullPage:true,animations:'disabled'});
+
         }
       }catch(error){console.error('Fixture',role,'did not reach expected view',new URL(p.url()).pathname,await p.evaluate(()=>({loaded:document.readyState,ha:!!customElements.get('home-assistant'),genie:!!customElements.get('genie-floorplan'),initial:!!window.hassConnection})));await p.screenshot({path:path.join(shots,`phase3-ha-diagnostic-${role}.png`)});throw error;}
       await ctx.close();
     }
-    console.log('Real Chromium + isolated HA: native lock dialog opened for synthetic admin; admin granted one user through the editor, only that member could view, neither member could edit, and the admin built a new floor and read it back.');
+    console.log('Real Chromium + isolated HA: native lock dialog opened for synthetic admin; admin granted one user through the editor, only that member could view, neither member could edit, and the admin built and read back a floor, then imported, exported and saved a separate map with two independent native shutters.');
   }finally{await chrome.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
