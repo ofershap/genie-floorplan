@@ -10,6 +10,6 @@
   ],
   "documentation": "https://github.com/ofershap/genie-floorplan",
   "iot_class": "local_push",
-  "version": "0.1.0",
-  "issue_tracker": "https://github.com/ofershap/genie-floorplan/issues"
+  "issue_tracker": "https://github.com/ofershap/genie-floorplan/issues",
+  "version": "0.1.0"
 }
