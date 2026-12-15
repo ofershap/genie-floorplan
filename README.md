@@ -47,7 +47,7 @@ Follow [the local setup guide](docs/ha-local.md). Start with the fictional packa
 - [Architecture](docs/architecture.md), [privacy boundary](docs/privacy.md), and [verification](docs/verification.md)
 - [Roadmap](docs/roadmap.md), [contributing](CONTRIBUTING.md), and [release checklist](docs/release-checklist.md)
 
-Created by [Ofer Shapira](https://github.com/ofershap), inspired by his own smart home experience with [Ginnie](https://ginnie.co.il/), and built for the [Home Assistant](https://www.home-assistant.io/) community. Independent project; not officially affiliated with or endorsed by Ginnie or Home Assistant. [Ofer's website](https://ofershapira.com/) · [HACS](https://www.hacs.xyz/)
+Created by [Ofer Shapira](https://github.com/ofershap), inspired by his own smart home experience with [Ginnie](https://ginnie.co.il/?utm_source=genie-floorplan), and built for the [Home Assistant](https://www.home-assistant.io/) community. Independent project; not officially affiliated with or endorsed by Ginnie or Home Assistant. [Ofer's website](https://ofershapira.com/) · [HACS](https://www.hacs.xyz/)
 
 ## License
 

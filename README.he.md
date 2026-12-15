@@ -49,7 +49,7 @@
 - [ארכיטקטורה](docs/architecture.md), [גבול פרטיות](docs/privacy.md) ו[בדיקות](docs/verification.md)
 - [מפת דרכים](docs/roadmap.md), [תרומה לפרויקט](CONTRIBUTING.md) ו[תנאים לפרסום](docs/release-checklist.md)
 
-עופר שפירא יצר את הפרויקט בהשראת השימוש שלו בבית החכם של [ג׳יני](https://ginnie.co.il/), עבור קהילת [Home Assistant](https://www.home-assistant.io/). זהו פרויקט עצמאי, ללא שיוך רשמי או חסות של ג׳יני או Home Assistant. [האתר של עופר](https://ofershapira.com/) · [HACS](https://www.hacs.xyz/)
+עופר שפירא יצר את הפרויקט בהשראת השימוש שלו בבית החכם של [ג׳יני](https://ginnie.co.il/?utm_source=genie-floorplan), עבור קהילת [Home Assistant](https://www.home-assistant.io/). זהו פרויקט עצמאי, ללא שיוך רשמי או חסות של ג׳יני או Home Assistant. [האתר של עופר](https://ofershapira.com/) · [HACS](https://www.hacs.xyz/)
 
 ## רישיון
 
