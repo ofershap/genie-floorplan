@@ -1,0 +1,18 @@
+# Fictional example only. Do not commit real entity IDs or house images.
+type: custom:genie-floorplan-demo
+entities:
+  lounge: light.demo_lounge
+  kitchen: switch.demo_kitchen
+  dining: light.demo_dining
+  garden: light.demo_garden
+  patio: light.demo_patio
+  entry: light.demo_entry
+  sleep: light.demo_sleep
+  desk: light.demo_desk
+  bath: light.demo_bath
+  landing: light.demo_landing
+  movie: light.demo_movie
+  studio: light.demo_studio
+  laundry: switch.demo_laundry
+  basestair: light.demo_basestair
+cover: cover.demo_lounge

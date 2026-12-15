@@ -1,0 +1,107 @@
+const GENIE_HOME_ID = /^[a-z][a-z0-9_-]{0,63}$/;
+const GENIE_ENTITY = /^(light|switch|cover|climate|media_player|vacuum|camera|lock|sensor|binary_sensor|scene)\.[a-z0-9_]+$/;
+const HA_RGB = ['xy','hs','rgb','rgbw','rgbww'];
+const HA_DIM = ['brightness','color_temp','xy','hs','rgb','rgbw','rgbww','white'];
+// Fallback for a Hebrew card hosted in a non-Hebrew HA session. Owner names stay unchanged.
+const HA_HE_STATES={on:'פעיל',off:'כבוי',open:'פתוח',closed:'סגור',opening:'נפתח',closing:'נסגר',locked:'נעול',unlocked:'לא נעול',locking:'ננעל',unlocking:'משתחרר',jammed:'תקוע',docked:'בתחנת העגינה',cleaning:'מנקה',returning:'בדרך לתחנת העגינה',paused:'מושהה',idle:'ממתין',playing:'מנגן',buffering:'טוען',standby:'בהמתנה',heat:'חימום',cool:'קירור',heat_cool:'חימום וקירור',auto:'אוטומטי',dry:'ייבוש',fan_only:'אוורור',recording:'מקליט',streaming:'משדר',pending:'ממתין'};
+const isRecord = value => value && typeof value==='object'&&!Array.isArray(value);
+const entityDomain = id => typeof id==='string'&&GENIE_ENTITY.test(id)?id.split('.')[0]:null;
+const live = value => typeof value?.state==='string'&&!['unknown','unavailable'].includes(value.state);
+const sceneReady = value => typeof value?.state==='string'&&value.state!=='unavailable';
+const percent = value => Number.isFinite(value)?Math.max(0,Math.min(100,Math.round(value))):null;
+
+class GenieFloorplan extends HTMLElement {
+  constructor(){super();this.attachShadow({mode:'open'});this._generation=0}
+  setConfig(config){
+    if(!config||typeof config.home!=='string'||!GENIE_HOME_ID.test(config.home))throw Error('Set home to a local Genie Floorplan home ID');
+    if(['scene','assets','images','entities','cover','bindings'].some(key=>Object.hasOwn(config,key)))throw Error('Store the home in the Genie Floorplan integration, not in dashboard YAML');
+    this._synthetic=null;this._displayLanguage=null;this._config={home:config.home,language:config.language};this._stop();this._connect();
+  }
+  _setSynthetic(config,fixture){
+    this._config={language:config.language};this._stop();this._synthetic={...fixture,bindings:{lights:config.entities||{},cover:config.cover}};
+    this._mount(this._synthetic);this._sync();
+  }
+  connectedCallback(){if(this._synthetic&&!this._dashboard)this._mount(this._synthetic);this._connect()}
+  disconnectedCallback(){this._stop()}
+  getCardSize(){return 7}
+  set hass(hass){this._hass=hass;this._connect()}
+  _lang(){return (this._displayLanguage||this._config?.language||this._hass?.language||'en').toLowerCase().startsWith('he')?'he':'en'}
+  _message(kind){
+    const he=this._lang()==='he';const text=({loading:he?'מפת הבית נטענת…':'Loading floorplan…',offline:he?'אין חיבור ל־Home Assistant.':'Home Assistant is disconnected.',denied:he?'ניתן לפתוח את המפה עם חשבון מנהל בלבד.':'A Home Assistant administrator is required to view this floorplan.',missing:he?'המפה אינה זמינה. בדוק את ההגדרות המקומיות.':'Floorplan unavailable. Check the local Genie Floorplan setup.'})[kind];
+    const panel=document.createElement('ha-card');panel.dir=he?'rtl':'ltr';panel.style.padding='16px';panel.setAttribute('role','status');panel.textContent=text;this.shadowRoot.replaceChildren(panel);
+  }
+  _stop(){this._generation++;this._dashboard?.dispose();this._dashboard=null;this._session=null;this._attempted=false;this._scene=null;this._bindings=null;this.shadowRoot.replaceChildren()}
+  _connect(){
+    if(!this.isConnected||!this._config)return;
+    const h=this._hass;if(this._synthetic){this._sync();return}
+    const user=h?.user;
+    if(!user?.id||h.connected===false||typeof h.callWS!=='function'){
+      if(this._session||this._dashboard)this._stop();this._message(h?.connected===false?'offline':'loading');return;
+    }
+    if(user.is_admin!==true){if(this._session||this._dashboard)this._stop();this._message('denied');return}
+    if(this._session?.user!==user.id||this._session?.connection!==h.connection){this._stop();this._session={user:user.id,connection:h.connection}}
+    if(this._dashboard){this._sync();return}
+    if(this._attempted)return;this._attempted=true;this._message('loading');const generation=this._generation,home=this._config.home;
+    Promise.resolve().then(()=>generation===this._generation?h.callWS({type:'genie_floorplan/get_home',home_id:home}):null).then(payload=>{
+      if(generation!==this._generation||!this.isConnected)return;this._mount(payload);this._sync();
+    }).catch(error=>{
+      if(generation!==this._generation||!this.isConnected)return;this._message(error?.code==='unauthorized'?'denied':'missing');
+    });
+  }
+  _mount(payload){
+    const scene=parseScene(payload?.scene,payload?.assets), bindings=payload?.bindings;
+    if(!isRecord(bindings))throw Error('Invalid Genie Floorplan bindings');
+    this._scene=scene;this._bindings=bindings;
+    this.shadowRoot.innerHTML=STYLES+MARKUP;
+    this._dashboard=mountDashboard(this.shadowRoot,{scene:payload.scene,assets:payload.assets,language:this._lang(),adapter:{
+      language:lang=>{this._displayLanguage=lang;this._sync()}, action:(r,a,v)=>this._act(r,a,v), cover:v=>this._cover(v), device:(r,i)=>this._device(r,i), quick:(f,i)=>this._quick(f,i), refresh:()=>this._sync(true)
+    }});
+  }
+  _id(section,id){const values=this._bindings?.[section];return isRecord(values)&&Object.hasOwn(values,id)?values[id]:undefined}
+  _entity(id){const states=this._hass?.states;return entityDomain(id)&&states&&Object.hasOwn(states,id)?states[id]:undefined}
+  _light(r){const id=this._id('lights',r.id), domain=entityDomain(id);return ['light','switch'].includes(domain)?id:null}
+  _coverID(f){const id=this._id('covers',f.id)??(this._scene.coverFloor===f.id?this._bindings.cover:null);return entityDomain(id)==='cover'?id:null}
+  _devices(r){const list=this._id('devices',r.id);return Array.isArray(list)?[...new Set(list.filter(x=>['climate','media_player','vacuum','camera','lock','sensor','binary_sensor','cover'].includes(entityDomain(x))))].slice(0,12):[]}
+  _scenes(f){const list=this._id('scenes',f.id);return Array.isArray(list)?[...new Set(list.filter(x=>entityDomain(x)==='scene'))].slice(0,8):[]}
+  _format(id,value){
+    const name=value?.attributes?.friendly_name;
+    let state;const he=this._lang()==='he', nativeLang=this._hass?.language?.toLowerCase().startsWith('he');
+    try{state=live(value)&&he===Boolean(nativeLang)?this._hass.formatEntityState?.(value):null}catch{}
+    if(live(value)&&he&&!['sensor'].includes(entityDomain(id))&&(!state||state===value.state)&&Object.hasOwn(HA_HE_STATES,value.state))state=HA_HE_STATES[value.state];
+    if(!state&&live(value)){const unit=value?.attributes?.unit_of_measurement;state=value.state+(typeof unit==='string'&&unit?' '+unit:'')}
+    return {name:typeof name==='string'&&name?name.slice(0,150):id, state:String(state??'').slice(0,120), available:live(value), domain:entityDomain(id)};
+  }
+  _more(id){if(live(this._entity(id))&&this._canAct())this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}))}
+  _canAct(){return this._hass?.connected!==false&&!!(this._synthetic||this._hass?.user?.is_admin===true)}
+  _device(r,i){const id=this._devices(r)[i];if(!['sensor','binary_sensor'].includes(entityDomain(id)))this._more(id)}
+  _quick(f,i){const id=this._scenes(f)[i];if(sceneReady(this._entity(id))&&this._canAct())return this._hass.callService('scene','turn_on',{entity_id:id})}
+  _cover({floor,position}){
+    const id=this._coverID(floor), v=this._entity(id);if(!live(v)||!this._canAct())return;
+    if(position===undefined)this._more(id);
+    else if((Number(v.attributes?.supported_features)&4)&&percent(position)!==null)return this._hass.callService('cover','set_cover_position',{entity_id:id,position:percent(position)});
+  }
+  _sync(force=false){
+    if(!this._dashboard)return;
+    const rooms=Object.create(null),covers=Object.create(null),scenes=Object.create(null);
+    for(const f of this._scene.floors){
+      for(const r of f.rooms){
+        const id=this._light(r), v=this._entity(id), a=v?.attributes||{}, modes=Array.isArray(a.supported_color_modes)?a.supported_color_modes:[];
+        const color=Array.isArray(a.rgb_color)&&a.rgb_color.length===3&&a.rgb_color.every(Number.isFinite)?GENIE_SHADES.map(x=>x[1].slice(1).match(/../g).map(v=>parseInt(v,16))).map(c=>c.reduce((sum,x,i)=>sum+(x-a.rgb_color[i])**2,0)).reduce((min,n,i,all)=>n<all[min]?i:min,0):0;
+        const light=entityDomain(id)==='light';rooms[r.id]={configured:Boolean(id),on:v?.state==='on',available:['on','off'].includes(v?.state),level:percent(a.brightness/255*100)??76,color,rgb:light&&modes.some(x=>HA_RGB.includes(x)),dimmer:light&&modes.some(x=>HA_DIM.includes(x)),devices:this._devices(r).map(id=>this._format(id,this._entity(id)))};
+      }
+      const cid=this._coverID(f), cv=this._entity(cid);
+      if(cid)covers[f.id]={ready:live(cv),position:percent(cv?.attributes?.current_position)??(cv?.state==='open'?100:cv?.state==='closed'?0:null),adjustable:Boolean(Number(cv?.attributes?.supported_features)&4)};
+      scenes[f.id]=this._scenes(f).map(id=>{const v=this._entity(id);return {...this._format(id,v),available:sceneReady(v)}});
+    }
+    this._dashboard.update({rooms,covers,scenes,online:Boolean(this._hass&&this._hass.connected!==false),force});
+  }
+  async _act(r,action,value){
+    const id=this._light(r), v=this._entity(id), domain=entityDomain(id);if(!this._canAct()||!['on','off'].includes(v?.state))return;
+    if(action==='toggle')return this._hass.callService(domain,'toggle',{entity_id:id});
+    if(domain!=='light')return;
+    const modes=Array.isArray(v.attributes?.supported_color_modes)?v.attributes.supported_color_modes:[];
+    if(action==='color'&&modes.some(x=>HA_RGB.includes(x))&&GENIE_SHADES[value])return this._hass.callService('light','turn_on',{entity_id:id,rgb_color:GENIE_SHADES[value][1].slice(1).match(/../g).map(x=>parseInt(x,16))});
+    if(action==='brightness'&&modes.some(x=>HA_DIM.includes(x))&&percent(value)!==null)return this._hass.callService('light','turn_on',{entity_id:id,brightness_pct:Math.max(1,percent(value))});
+  }
+}
+if(!customElements.get('genie-floorplan'))customElements.define('genie-floorplan',GenieFloorplan);

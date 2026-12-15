@@ -1,0 +1,578 @@
+{
+  "version": 1,
+  "coverFloor": "main",
+  "floors": [
+    {
+      "label": "קומת הכניסה",
+      "short": "כניסה",
+      "rooms": [
+        {
+          "id": "lounge",
+          "name": "סלון",
+          "x": 47,
+          "y": 37,
+          "polygon": [
+            [
+              36,
+              16
+            ],
+            [
+              63,
+              16
+            ],
+            [
+              64,
+              46
+            ],
+            [
+              59,
+              48
+            ],
+            [
+              36,
+              49
+            ]
+          ],
+          "feather": 1.7,
+          "fx": 59,
+          "fy": 24,
+          "fx2": 42,
+          "fy2": 19,
+          "rx": 7,
+          "ry": 17,
+          "rx2": 5,
+          "ry2": 9,
+          "maskAsset": "mask-lounge",
+          "demoOn": true,
+          "nameEn": "Living room"
+        },
+        {
+          "id": "kitchen",
+          "name": "מטבח",
+          "x": 78,
+          "y": 31,
+          "polygon": [
+            [
+              65,
+              15
+            ],
+            [
+              86,
+              13
+            ],
+            [
+              89,
+              44
+            ],
+            [
+              66,
+              45
+            ]
+          ],
+          "feather": 0.85,
+          "fx": 75,
+          "fy": 23,
+          "fx2": 80,
+          "fy2": 40,
+          "rx": 6,
+          "ry": 12,
+          "rx2": 6,
+          "ry2": 10,
+          "maskAsset": "mask-kitchen",
+          "demoOn": false,
+          "nameEn": "Kitchen"
+        },
+        {
+          "id": "dining",
+          "name": "פינת אוכל",
+          "x": 49,
+          "y": 65,
+          "polygon": [
+            [
+              37,
+              49
+            ],
+            [
+              63,
+              47
+            ],
+            [
+              64,
+              76
+            ],
+            [
+              38,
+              77
+            ]
+          ],
+          "feather": 1.7,
+          "fx": 51,
+          "fy": 63,
+          "fx2": 0,
+          "fy2": 0,
+          "rx": 10,
+          "ry": 12,
+          "rx2": 0,
+          "ry2": 0,
+          "maskAsset": "mask-dining",
+          "demoOn": true,
+          "nameEn": "Dining room"
+        },
+        {
+          "id": "garden",
+          "name": "גינה",
+          "x": 20,
+          "y": 33,
+          "polygon": [
+            [
+              10,
+              14
+            ],
+            [
+              32,
+              13
+            ],
+            [
+              32,
+              51
+            ],
+            [
+              9,
+              51
+            ]
+          ],
+          "feather": 0.85,
+          "fx": 14,
+          "fy": 24,
+          "fx2": 29,
+          "fy2": 35,
+          "rx": 7,
+          "ry": 14,
+          "rx2": 5,
+          "ry2": 10,
+          "maskAsset": "mask-garden",
+          "demoOn": true,
+          "nameEn": "Garden"
+        },
+        {
+          "id": "patio",
+          "name": "מרפסת",
+          "x": 21,
+          "y": 66,
+          "polygon": [
+            [
+              11,
+              53
+            ],
+            [
+              32,
+              53
+            ],
+            [
+              31,
+              80
+            ],
+            [
+              9,
+              80
+            ]
+          ],
+          "feather": 0.85,
+          "fx": 15,
+          "fy": 62,
+          "fx2": 27,
+          "fy2": 69,
+          "rx": 5,
+          "ry": 10,
+          "rx2": 5,
+          "ry2": 11,
+          "maskAsset": "mask-patio",
+          "demoOn": false,
+          "nameEn": "Terrace"
+        },
+        {
+          "id": "entry",
+          "name": "מבואה",
+          "x": 78,
+          "y": 67,
+          "polygon": [
+            [
+              69,
+              53
+            ],
+            [
+              73,
+              49
+            ],
+            [
+              88,
+              49
+            ],
+            [
+              91,
+              75
+            ],
+            [
+              81,
+              76
+            ],
+            [
+              79,
+              83
+            ],
+            [
+              70,
+              83
+            ]
+          ],
+          "feather": 0.85,
+          "fx": 83,
+          "fy": 61,
+          "fx2": 73,
+          "fy2": 76,
+          "rx": 5,
+          "ry": 12,
+          "rx2": 8,
+          "ry2": 12,
+          "maskAsset": "mask-entry",
+          "demoOn": true,
+          "nameEn": "Entry"
+        }
+      ],
+      "id": "main",
+      "image": "floor-main",
+      "labelEn": "Entry level"
+    },
+    {
+      "label": "הקומה העליונה",
+      "short": "עליונה",
+      "rooms": [
+        {
+          "id": "sleep",
+          "name": "חדר שינה",
+          "x": 30,
+          "y": 47,
+          "polygon": [
+            [
+              11,
+              17
+            ],
+            [
+              42,
+              13
+            ],
+            [
+              48,
+              62
+            ],
+            [
+              47,
+              65
+            ],
+            [
+              13,
+              68
+            ]
+          ],
+          "feather": 0.85,
+          "fx": 38,
+          "fy": 24,
+          "fx2": 19,
+          "fy2": 25,
+          "rx": 7,
+          "ry": 15,
+          "rx2": 6,
+          "ry2": 12,
+          "maskAsset": "mask-sleep",
+          "demoOn": true,
+          "nameEn": "Bedroom"
+        },
+        {
+          "id": "desk",
+          "name": "חדר עבודה",
+          "x": 71,
+          "y": 28,
+          "polygon": [
+            [
+              55,
+              13
+            ],
+            [
+              83,
+              9
+            ],
+            [
+              88,
+              36
+            ],
+            [
+              62,
+              41
+            ],
+            [
+              57,
+              34
+            ]
+          ],
+          "feather": 0.85,
+          "fx": 68,
+          "fy": 21,
+          "fx2": 79,
+          "fy2": 23,
+          "rx": 7,
+          "ry": 12,
+          "rx2": 5,
+          "ry2": 9,
+          "maskAsset": "mask-desk",
+          "demoOn": false,
+          "nameEn": "Study"
+        },
+        {
+          "id": "bath",
+          "name": "רחצה",
+          "x": 76,
+          "y": 57,
+          "polygon": [
+            [
+              67,
+              44
+            ],
+            [
+              88,
+              40
+            ],
+            [
+              92,
+              72
+            ],
+            [
+              69,
+              75
+            ]
+          ],
+          "feather": 0.85,
+          "fx": 77,
+          "fy": 68,
+          "fx2": 78,
+          "fy2": 49,
+          "rx": 7,
+          "ry": 11,
+          "rx2": 5,
+          "ry2": 10,
+          "maskAsset": "mask-bath",
+          "demoOn": true,
+          "nameEn": "Bathroom"
+        },
+        {
+          "id": "landing",
+          "name": "מדרגות",
+          "x": 56,
+          "y": 58,
+          "polygon": [
+            [
+              46,
+              14
+            ],
+            [
+              55,
+              14
+            ],
+            [
+              58,
+              39
+            ],
+            [
+              53,
+              47
+            ],
+            [
+              62,
+              68
+            ],
+            [
+              61,
+              78
+            ],
+            [
+              53,
+              78
+            ],
+            [
+              49,
+              49
+            ]
+          ],
+          "feather": 0.85,
+          "fx": 56,
+          "fy": 63,
+          "fx2": 0,
+          "fy2": 0,
+          "rx": 5,
+          "ry": 13,
+          "rx2": 0,
+          "ry2": 0,
+          "maskAsset": "mask-landing",
+          "demoOn": true,
+          "nameEn": "Stairs"
+        }
+      ],
+      "id": "upper",
+      "image": "floor-upper",
+      "labelEn": "Upper level"
+    },
+    {
+      "label": "קומת המרתף",
+      "short": "מרתף",
+      "rooms": [
+        {
+          "id": "movie",
+          "name": "קולנוע",
+          "x": 31,
+          "y": 45,
+          "polygon": [
+            [
+              9,
+              17
+            ],
+            [
+              50,
+              15
+            ],
+            [
+              50,
+              77
+            ],
+            [
+              8,
+              78
+            ]
+          ],
+          "feather": 1.7,
+          "fx": 17,
+          "fy": 33,
+          "fx2": 19,
+          "fy2": 69,
+          "rx": 6,
+          "ry": 14,
+          "rx2": 5,
+          "ry2": 10,
+          "led": "M 19,22 L 18,61",
+          "maskAsset": "mask-movie",
+          "demoOn": true,
+          "nameEn": "Media room"
+        },
+        {
+          "id": "studio",
+          "name": "חדר עבודה",
+          "x": 78,
+          "y": 30,
+          "polygon": [
+            [
+              66,
+              13
+            ],
+            [
+              91,
+              13
+            ],
+            [
+              92,
+              45
+            ],
+            [
+              66,
+              45
+            ]
+          ],
+          "feather": 0.85,
+          "fx": 80,
+          "fy": 18,
+          "fx2": 75,
+          "fy2": 26,
+          "rx": 6,
+          "ry": 11,
+          "rx2": 5,
+          "ry2": 9,
+          "maskAsset": "mask-studio",
+          "demoOn": false,
+          "nameEn": "Studio"
+        },
+        {
+          "id": "laundry",
+          "name": "כביסה",
+          "x": 78,
+          "y": 64,
+          "polygon": [
+            [
+              66,
+              49
+            ],
+            [
+              92,
+              49
+            ],
+            [
+              93,
+              79
+            ],
+            [
+              66,
+              79
+            ]
+          ],
+          "feather": 0.85,
+          "fx": 78,
+          "fy": 55,
+          "fx2": 0,
+          "fy2": 0,
+          "rx": 10,
+          "ry": 15,
+          "rx2": 0,
+          "ry2": 0,
+          "maskAsset": "mask-laundry",
+          "demoOn": true,
+          "nameEn": "Laundry"
+        },
+        {
+          "id": "basestair",
+          "name": "מדרגות",
+          "x": 56,
+          "y": 65,
+          "polygon": [
+            [
+              51,
+              15
+            ],
+            [
+              65,
+              15
+            ],
+            [
+              65,
+              78
+            ],
+            [
+              51,
+              78
+            ]
+          ],
+          "feather": 1.7,
+          "fx": 57,
+          "fy": 54,
+          "fx2": 57,
+          "fy2": 71,
+          "rx": 6,
+          "ry": 15,
+          "rx2": 5,
+          "ry2": 11,
+          "maskAsset": "mask-basestair",
+          "demoOn": true,
+          "nameEn": "Stairs"
+        }
+      ],
+      "id": "lower",
+      "image": "floor-lower",
+      "labelEn": "Lower level"
+    }
+  ]
+}

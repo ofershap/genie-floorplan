@@ -1,0 +1,39 @@
+private/
+exports/
+node_modules/
+__pycache__/
+*.local.*
+.env*
+*.pdf
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.svg
+*.skp
+*.zip
+
+# Local build outputs
+node_modules/
+qa-output/
+__pycache__/
+
+# Local home packages, credentials and architectural inputs
+*.home.json
+*.dwg
+*.dxf
+*.heic
+*.jpeg
+*.tar
+*.tar.gz
+*.pem
+*.key
+*.sqlite*
+
+# Reviewed build inputs and release documentation generated from them
+!art/genie-demo-lower.png
+!art/genie-demo-main.png
+!art/genie-demo-upper.png
+!docs/screens/release-hero.png
+!docs/screens/release-walkthrough.gif
+!custom_components/genie_floorplan/brand/icon.png

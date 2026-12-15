@@ -1,0 +1,120 @@
+// The editor keeps private files in memory until an administrator presses Save.
+const EDIT_TEXT={
+ en:{title:'Edit floorplan',intro:'Build a floor from a picture, draw its rooms, and choose devices. Saved only on this Home Assistant.',loading:'Loading editor…',denied:'A Home Assistant administrator is required to edit this floorplan.',offline:'Home Assistant is disconnected.',failed:'The local editor could not load this home.',floor:'Floor',addFloor:'Add floor',floorName:'Floor name',upload:'Upload floor image',room:'Room',addRoom:'Add room',roomName:'Room name',area:'Draw room',light:'Draw light area',marker:'Move marker',undo:'Undo point',apply:'Apply shape',canvas:'Floor drawing surface',guide:'Click to add points, then apply the shape. On a keyboard, use the arrows and Enter. Drag the marker to move it.',entities:'Home Assistant entities',lamp:'Room light',cover:'Floor cover',device:'Room devices',scene:'Floor scenes',choose:'Choose an entity',add:'Add',remove:'Remove',removeFloor:'Remove floor',removeRoom:'Remove room',save:'Save locally',preview:'Preview',back:'Back to editing',nothing:'Add a floor image to start.',invalid:'Add an image and at least one drawn room on every floor.',tooLarge:'This draft is bigger than the 3.6 MB save limit. Use smaller floor images.',badImage:'Choose a PNG, JPEG or WebP image up to 8 MB.',badShape:'Draw at least three points around an area.',saved:'Saved to Home Assistant.',saving:'Saving…',conflict:'Another editor saved a newer version. Your draft is still here. Reload to see the saved version.',saveError:'Could not save. Your draft is still here.',draft:'Unsaved changes',shapeDone:'Shape applied.',imageDone:'Floor image loaded. Add or select a room.',previewNote:'Preview only. Controls here do not act on Home Assistant.',newFloor:'Floor ',newRoom:'Room ',sketch:'Drawing',point:'Point',building:'No image yet'},
+ he:{title:'עריכת מפת הבית',intro:'העלה תמונת קומה, סמן חדרים ובחר מכשירים. השמירה היא ב־Home Assistant בלבד.',loading:'העורך נטען…',denied:'אפשר לערוך את המפה עם חשבון מנהל בלבד.',offline:'אין חיבור ל־Home Assistant.',failed:'לא ניתן לטעון את הבית מהאחסון המקומי.',floor:'קומה',addFloor:'הוסף קומה',floorName:'שם הקומה',upload:'העלה תמונת קומה',room:'חדר',addRoom:'הוסף חדר',roomName:'שם החדר',area:'סמן חדר',light:'סמן אזור תאורה',marker:'הזז סמן',undo:'בטל נקודה',apply:'שמור את הצורה',canvas:'משטח סימון הקומה',guide:'לחץ כדי להוסיף נקודות ואז שמור את הצורה. במקלדת השתמש בחצים וב־Enter. גרור את הסמן כדי להזיז אותו.',entities:'ישויות Home Assistant',lamp:'תאורת החדר',cover:'תריס בקומה',device:'מכשירים בחדר',scene:'תרחישים בקומה',choose:'בחר ישות',add:'הוסף',remove:'הסר',removeFloor:'הסר קומה',removeRoom:'הסר חדר',save:'שמור מקומית',preview:'תצוגה מקדימה',back:'חזור לעריכה',nothing:'העלה תמונת קומה כדי להתחיל.',invalid:'הוסף תמונה ולפחות חדר מסומן אחד בכל קומה.',tooLarge:'הטיוטה גדולה ממגבלת השמירה של 3.6 מ״ב. השתמש בתמונות קומה קטנות יותר.',badImage:'בחר תמונת PNG,‏ JPEG או WebP עד 8 מ״ב.',badShape:'סמן לפחות שלוש נקודות שמקיפות שטח.',saved:'השינויים נשמרו ב־Home Assistant.',saving:'השינויים נשמרים…',conflict:'העורך האחר שמר גרסה חדשה יותר. הטיוטה עדיין כאן. טען מחדש כדי לראות את הגרסה השמורה.',saveError:'לא ניתן לשמור. הטיוטה עדיין כאן.',draft:'שינויים לא שמורים',shapeDone:'הצורה נשמרה בטיוטה.',imageDone:'התמונה נטענה. הוסף או בחר חדר.',previewNote:'זו הדמיה בלבד. הבקרים אינם שולחים פעולות ל־Home Assistant.',newFloor:'קומה ',newRoom:'חדר ',sketch:'סימון',point:'נקודה',building:'עדיין אין תמונה'}
+};
+const EDIT_CSS=`:host{display:block;color:#f4f8fa;font:15px/1.5 system-ui,Arial,sans-serif}.edit{background:#142227;border:1px solid #425c66;border-radius:16px;padding:clamp(10px,2vw,23px)}.edit,.edit *{box-sizing:border-box}.edit h2,.edit h3,.edit p{margin:0}.edit h2{font-size:26px}.intro,.guide,.messages{color:#bed1d7;font-size:13px}.tools,.actions-edit,.draw-tools,.binding-row{display:flex;flex-wrap:wrap;align-items:end;gap:7px}.edit label{display:grid;gap:3px;min-width:0;font-size:13px}.edit:not(.preview-mode) input,.edit:not(.preview-mode) select,.edit:not(.preview-mode) button,.edit-back{font:inherit;color:inherit;background:#223942;border:1px solid #7395a0;border-radius:8px;min-height:44px;padding:6px 9px;max-width:100%}.edit input[type=file]{font-size:12px;width:100%}.edit:not(.preview-mode) button,.edit-back{font-weight:680;cursor:pointer}.edit :focus-visible{outline:2px solid #9ceffc;outline-offset:2px}.edit:not(.preview-mode) button:disabled{opacity:.48;cursor:default}.edit:not(.preview-mode) [aria-pressed=true],.edit .save{background:#a9e8e6;color:#172c33}.edit-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,32%);gap:14px;margin-block:12px}.work,.options{background:#1c2e34;padding:10px;border-radius:12px;min-width:0}.workspace-img{position:relative;aspect-ratio:1.5;background:#101b1e;border:1px solid #5a7681;border-radius:8px;overflow:hidden;display:grid;place-items:center;margin-block:8px;direction:ltr}.workspace-img img,.workspace-img svg{position:absolute;inset:0;width:100%;height:100%}.workspace-img svg{touch-action:none;cursor:crosshair}.edit :dir(rtl) .workspace-img{direction:ltr}.guide{padding-top:6px}@media(min-width:741px) and (orientation:landscape){.workspace-img{width:min(100%,calc(clamp(250px,100dvh - 378px,520px) * 1.5));margin-inline:auto}.options input[type=text],.options select{width:100%;min-width:0}}.options{display:grid;gap:8px;align-content:start}.binding-row label{flex:1 1 130px}.binding-items{display:flex;flex-wrap:wrap;gap:5px}.binding-items button{font-size:12px;overflow-wrap:anywhere}.meta{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}.actions-edit{margin-top:4px}.edit .upload-control{position:relative;display:inline-flex;justify-content:center;align-items:center;width:auto;min-height:44px;padding:0 9px;background:#223942;border:1px solid #7395a0;border-radius:8px;font-weight:660;cursor:pointer}.upload-control input[type=file]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.upload-control:focus-within{outline:2px solid #9ceffc;outline-offset:2px}.work{align-self:start}.edit .danger{width:max-content;min-height:36px;font-size:12px;color:#f0cace}.edit-back{touch-action:manipulation}.actions-edit{margin-block:4px}.edit .preview-wrap .demo-only[hidden]{display:none}.messages{min-height:22px;margin-top:7px!important}.drawing-info{font-size:13px;color:#b5d6df}.preview-wrap{padding-top:8px}@media(max-width:740px){.edit-grid{grid-template-columns:1fr}.edit input[type=text]{width:100%}.options{gap:6px}}`;
+const editDOM=(tag,props={},text)=>{const n=document.createElement(tag);Object.assign(n,props);if(text!==undefined)n.textContent=text;return n};
+const editSVG=(tag,attr)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attr))n.setAttribute(k,String(v));return n};
+const blankDraft=()=>({scene:{version:1,floors:[]},assets:{},bindings:{lights:{},covers:{},devices:{},scenes:{}}});
+const pointClamp=n=>Math.max(0,Math.min(100,Math.round(n*10)/10));
+function shapeArea(pts){return Math.abs(pts.reduce((sum,a,i)=>{const b=pts[(i+1)%pts.length];return sum+a[0]*b[1]-b[0]*a[1]},0));}
+function maskFor(points){const c=document.createElement('canvas');c.width=300;c.height=200;const x=c.getContext('2d');x.fillStyle='#fff';x.beginPath();points.forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](a*3,b*2));x.closePath();x.fill();return c.toDataURL('image/png')}
+async function localRaster(file){
+ if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8_000_000)throw Error('format');
+ const bitmap=await createImageBitmap(file);try{
+  if(!bitmap.width||!bitmap.height||Math.max(bitmap.width,bitmap.height)>8192||bitmap.width*bitmap.height>32_000_000)throw Error('dimensions');
+  const c=document.createElement('canvas');c.width=1200;c.height=800;const x=c.getContext('2d');x.fillStyle='#151d1e';x.fillRect(0,0,1200,800);const z=Math.min(1200/bitmap.width,800/bitmap.height),w=bitmap.width*z,h=bitmap.height*z;x.drawImage(bitmap,(1200-w)/2,(800-h)/2,w,h);return c.toDataURL('image/webp',.89);
+ }finally{bitmap.close()}
+}
+class GenieFloorplanEditor extends HTMLElement {
+ constructor(){super();this.attachShadow({mode:'open'});this.seq=0;this.cursor=[50,50];this.points=[];this.floorIx=0;this.roomIx=0;this.mode='marker'}
+ setConfig(c){if(!c||typeof c.home!=='string'||!GENIE_HOME_ID.test(c.home))throw Error('Set home to a local Genie Floorplan home ID');this.config={home:c.home,language:c.language};this.clear();this.connect()}
+ connectedCallback(){this.connect()}
+ disconnectedCallback(){this.clear()}
+ set hass(h){this._hass=h;this.connect()}
+ get lang(){return (this.config?.language||this._hass?.language||'en').toLowerCase().startsWith('he')?'he':'en'}
+ get t(){return EDIT_TEXT[this.lang]}
+ get floor(){return this.draft?.scene.floors[this.floorIx]}
+ get room(){return this.floor?.rooms[this.roomIx]}
+ clear(){this.seq++;this.session=null;this.draft=null;this.revision=null;this.dirty=false;this.saving=false;this.points=[];this.floorIx=0;this.roomIx=0;this.mode='marker';this._editorPreview?.dispose();this._editorPreview=null;this.shadowRoot.replaceChildren()}
+ notice(text){const s=this.shadowRoot.getElementById('messages');if(s)s.textContent=text}
+ status(text){const node=editDOM('div',{className:'edit',dir:this.lang==='he'?'rtl':'ltr',role:'status'},text);this.shadowRoot.replaceChildren(editDOM('style',{},EDIT_CSS),node)}
+ connect(){
+  if(!this.config||!this.isConnected)return;
+  const h=this._hass,u=h?.user;if(!u?.id||h.connected===false||typeof h.callWS!=='function'){if(this.session)this.clear();this.status(h?.connected===false?this.t.offline:this.t.loading);return}
+  if(u.is_admin!==true){if(this.session)this.clear();this.status(this.t.denied);return}
+  if(this.session?.id===u.id&&this.session.connection===h.connection)return;
+  this.clear();this.session={id:u.id,connection:h.connection};const n=this.seq,home=this.config.home;this.status(this.t.loading);
+  Promise.resolve().then(()=>n===this.seq?h.callWS({type:'genie_floorplan/get_editable',home_id:home}):null).then(data=>{
+   if(n!==this.seq)return;
+   if(data?.home){parseScene(data.home.scene,data.home.assets);this.draft=structuredClone(data.home);for(const k of ['lights','covers','devices','scenes'])this.draft.bindings[k]??={};}
+   else this.draft=blankDraft();this.revision=data?.revision??null;this.draw();
+  }).catch(e=>{if(n===this.seq)this.status(e?.code==='unauthorized'?this.t.denied:this.t.failed)});
+ }
+ change(){this.dirty=true;const s=this.shadowRoot.getElementById('draft-flag');if(s)s.textContent=this.t.draft}
+ nextId(prefix){const found=new Set(this.draft.scene.floors.flatMap(f=>[f.id,...f.rooms.map(r=>r.id)]));let i=1;while(found.has(`${prefix}-${i}`))i++;return `${prefix}-${i}`}
+ addFloor(){const id=this.nextId('floor'),name=this.t.newFloor+(this.draft.scene.floors.length+1);this.draft.scene.floors.push({id,label:name,short:name,image:'art-'+id,rooms:[]});this.floorIx=this.draft.scene.floors.length-1;this.roomIx=0;this.points=[];this.change();this.draw()}
+ addRoom(){if(!this.floor||!this.draft.assets[this.floor.image])return;const id=this.nextId('room'),name=this.t.newRoom+(this.floor.rooms.length+1);this.floor.rooms.push({id,name,x:50,y:50,maskAsset:'mask-'+id,demoOn:true});this.roomIx=this.floor.rooms.length-1;this.mode='polygon';this.points=[];this.change();this.draw();this.shadowRoot.getElementById('draw')?.focus()}
+ choice(label,items,index,fn){const s=editDOM('select');s.setAttribute('aria-label',label);for(const [i,name] of items.entries())s.append(editDOM('option',{value:String(i),selected:i===index},name));s.disabled=!items.length;s.addEventListener('change',()=>fn(+s.value));return this.field(label,s)}
+ field(label,el){el.setAttribute('aria-label',label);const w=editDOM('label',{},label);w.append(el);return w}
+ button(id,label,fn,extra={}){const e=editDOM('button',{id,type:'button',...extra},label);e.addEventListener('click',fn);return e}
+ text(label,value,onchange){const e=editDOM('input',{type:'text',maxLength:150,value});e.addEventListener('change',()=>{const v=e.value.trim();if(v){onchange(v);this.change()}else e.value=value});return this.field(label,e)}
+ entities(title,group,key,domains,listLimit){const t=this.t, row=editDOM('div',{className:'binding-row'}),sel=editDOM('select'),data=this.draft.bindings[group], selected=data[key],states=this._hass.states||{};
+  sel.append(editDOM('option',{value:''},t.choose));const names=new Map();for(const id of Object.keys(states).filter(x=>domains.includes(entityDomain(x))).sort()){
+   const name=states[id]?.attributes?.friendly_name||id;names.set(id,name);sel.append(editDOM('option',{value:id,selected:!listLimit&&id===selected},name===id?id:`${name} (${id})`));
+  }
+  if(!listLimit&&selected&&!names.has(selected))sel.append(editDOM('option',{value:selected,selected:true},selected));
+  row.append(this.field(title,sel));
+  if(listLimit){const list=Array.isArray(selected)?selected:[];row.append(this.button('add-'+group,t.add,()=>{if(sel.value&&!list.includes(sel.value)&&list.length<listLimit){data[key]=[...list,sel.value];this.change();this.draw()}}));const chips=editDOM('div',{className:'binding-items'});for(const id of list){const b=this.button('',`${names.get(id)??id} ×`,()=>{data[key]=list.filter(v=>v!==id);this.change();this.draw()});b.setAttribute('aria-label',`${t.remove} ${names.get(id)??id}`);chips.append(b)}const wrapper=editDOM('div');wrapper.append(row,chips);return wrapper}
+  sel.addEventListener('change',()=>{if(sel.value)data[key]=sel.value;else delete data[key];this.change()});return row
+ }
+ draw(){
+  const root=this.shadowRoot,t=this.t,d=this.draft;this._editorPreview?.dispose();this._editorPreview=null;
+  const box=editDOM('section',{className:'edit',dir:this.lang==='he'?'rtl':'ltr',lang:this.lang});
+  const header=editDOM('div',{className:'meta'});header.append(editDOM('h2',{},t.title),editDOM('span',{id:'draft-flag',className:'drawing-info'},this.dirty?t.draft:''));box.append(header,editDOM('p',{className:'intro'},t.intro));
+  const actions=editDOM('div',{className:'actions-edit'});actions.append(this.button('preview',t.preview,()=>this.showPreview(),{disabled:!d.scene.floors.length}),this.button('save',t.save,()=>this.save(),{disabled:this.saving||!d.scene.floors.length,className:'save'}));box.append(actions);
+  const msg=editDOM('p',{id:'messages',className:'messages',role:'status'});box.append(msg);
+  const grid=editDOM('div',{className:'edit-grid'}),work=editDOM('div',{className:'work'}),opt=editDOM('div',{className:'options'}),tools=editDOM('div',{className:'tools'}),f=this.floor,r=this.room;
+  tools.append(this.choice(t.floor,d.scene.floors.map(x=>x.label),this.floorIx,i=>{this.floorIx=i;this.roomIx=0;this.points=[];this.mode='marker';this.draw()}),this.button('add-floor',t.addFloor,()=>this.addFloor()));work.append(tools);
+  if(f){
+   opt.append(this.text(t.floorName,f.label,v=>{f.label=v;f.short=v;delete f.labelEn;const selected=this.shadowRoot.querySelector('select[aria-label]')?.selectedOptions[0];if(selected)selected.textContent=v}),this.button('remove-floor',t.removeFloor,()=>this.removeFloor(),{className:'danger'}));const input=editDOM('input',{id:'upload',type:'file',accept:'image/png,image/jpeg,image/webp'});const upload=this.field(t.upload,input);upload.className='upload-control';tools.append(upload);
+   input.addEventListener('change',async()=>{const n=this.seq;try{const image=await localRaster(input.files[0]);if(n!==this.seq)return;this.draft.assets[f.image]=image;this.change();this.draw();this.notice(t.imageDone)}catch{if(n===this.seq)this.notice(t.badImage)}});
+   if(d.assets[f.image]){
+    const roomTools=editDOM('div',{className:'tools'});roomTools.append(this.choice(t.room,f.rooms.map(x=>x.name),this.roomIx,i=>{this.roomIx=i;this.points=[];this.mode='marker';this.draw()}),this.button('add-room',t.addRoom,()=>this.addRoom()));work.append(roomTools);
+    if(r){opt.append(this.text(t.roomName,r.name,v=>{r.name=v;delete r.nameEn;const selected=Array.from(this.shadowRoot.querySelectorAll('select[aria-label]')).find(s=>s.getAttribute('aria-label')===t.room)?.selectedOptions[0];if(selected)selected.textContent=v}),this.button('remove-room',t.removeRoom,()=>this.removeRoom(),{className:'danger'}),editDOM('h3',{},t.entities),this.entities(t.lamp,'lights',r.id,['light','switch'],0),this.entities(t.device,'devices',r.id,['climate','media_player','vacuum','camera','lock','sensor','binary_sensor','cover'],12))}
+    opt.append(this.entities(t.cover,'covers',f.id,['cover'],0),this.entities(t.scene,'scenes',f.id,['scene'],8));
+   }
+  }
+  const map=editDOM('div',{className:'workspace-img'});if(f&&d.assets[f.image]){map.append(editDOM('img',{src:d.assets[f.image],alt:f.label}));if(r)this.drawSurface(map,f,r)}else map.append(editDOM('span',{},t.building));work.append(map);
+  if(r){const row=editDOM('div',{className:'draw-tools'});for(const [mode,label] of [['polygon',t.area],['lightPolygon',t.light],['marker',t.marker]]){
+   const b=this.button('mode-'+mode,label,()=>{this.mode=mode;this.points=[];this.cursor=[r.x,r.y];this.draw();this.shadowRoot.getElementById('draw')?.focus()});b.setAttribute('aria-pressed',this.mode===mode);row.append(b)}
+   row.append(this.button('undo',t.undo,()=>{this.points.pop();this.updateSurface()}),this.button('apply',t.apply,()=>this.applyShape()));work.append(row,editDOM('p',{id:'drawing-info',className:'drawing-info'}),editDOM('p',{className:'guide'},t.guide));
+  }else work.append(editDOM('p',{className:'guide'},t.nothing));
+  grid.append(work,opt);box.append(grid);
+  root.replaceChildren(editDOM('style',{},EDIT_CSS),box);this.updateSurface();
+ }
+ drawSurface(map,f,r){const svg=editSVG('svg',{id:'draw',viewBox:'0 0 100 100',preserveAspectRatio:'none',tabindex:0,role:'group','aria-label':this.t.canvas});map.append(svg);
+  let pointer=null;const p=e=>{const b=svg.getBoundingClientRect();return [pointClamp((e.clientX-b.left)*100/b.width),pointClamp((e.clientY-b.top)*100/b.height)]};
+  const mark=([x,y])=>{r.x=x;r.y=y;this.cursor=[x,y];this.change();this.updateSurface()};
+  svg.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();svg.focus();const xy=p(e);if(this.mode!=='marker'){this.addPoint(xy);return}pointer=e.pointerId;svg.setPointerCapture(pointer);mark(xy)});
+  svg.addEventListener('pointermove',e=>{if(pointer===e.pointerId&&this.mode==='marker')mark(p(e))});
+  for(const e of ['pointerup','pointercancel','lostpointercapture'])svg.addEventListener(e,()=>{pointer=null});
+  svg.addEventListener('keydown',e=>{const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(delta){e.preventDefault();const next=this.cursor.map((n,i)=>pointClamp(n+delta[i]*(e.shiftKey?5:1)));this.cursor=next;if(this.mode==='marker')mark(next);else this.updateSurface()}else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(this.mode==='marker')mark(this.cursor);else this.addPoint(this.cursor)}});
+ }
+ addPoint(xy){if(this.points.length>=100)return;this.cursor=xy;this.points.push(xy);this.updateSurface()}
+ updateSurface(){const root=this.shadowRoot,el=root.getElementById('draw');if(!el||!this.room)return;
+  const r=this.room,nodes=[],shape=(pts,fill,stroke,closed=true)=>editSVG(closed?'polygon':'polyline',{points:pts.map(x=>x.join(',')).join(' '),fill,stroke,'stroke-width':.6});
+  for(const other of this.floor.rooms){if(other.polygon)nodes.push(shape(other.polygon,'#7aeaff27',other===r?'#7aeaff':'#7aeaff88'))}
+  if(r.lightPolygon)nodes.push(shape(r.lightPolygon,'#ffd37855','#ffd078'));
+  if(this.points.length){nodes.push(shape(this.points,'none','#fff7d0',false));for(const [x,y] of this.points)nodes.push(editSVG('circle',{cx:x,cy:y,r:1.25,fill:'#fff7d0'}))}
+  nodes.push(editSVG('circle',{cx:r.x,cy:r.y,r:2.8,fill:'#bef0f7',stroke:'#14323b','stroke-width':.75}));
+  if(this.mode!=='marker')nodes.push(editSVG('circle',{cx:this.cursor[0],cy:this.cursor[1],r:1.3,fill:'none',stroke:'#fff','stroke-width':.5}));
+  el.replaceChildren(...nodes);const info=root.getElementById('drawing-info');if(info)info.textContent=`${this.t.sketch}: ${this.points.length} · ${this.cursor.map(x=>x.toFixed(1)).join(', ')}`;
+  const undo=root.getElementById('undo'),apply=root.getElementById('apply');if(undo)undo.disabled=!this.points.length;if(apply)apply.disabled=this.mode==='marker'||this.points.length<3;
+ }
+ applyShape(){if(this.mode==='marker'||this.points.length<3||shapeArea(this.points)<=.5){this.notice(this.t.badShape);return}const r=this.room;r[this.mode]=this.points.map(x=>[...x]);const pts=r.lightPolygon||r.polygon;this.draft.assets[r.maskAsset]=maskFor(pts);if(this.mode==='polygon'){const poly=r.polygon;r.x=pointClamp(poly.reduce((s,p)=>s+p[0],0)/poly.length);r.y=pointClamp(poly.reduce((s,p)=>s+p[1],0)/poly.length)}else{r.fx=pointClamp(pts.reduce((s,p)=>s+p[0],0)/pts.length);r.fy=pointClamp(pts.reduce((s,p)=>s+p[1],0)/pts.length);delete r.fx2;delete r.fy2;delete r.led}this.cursor=[r.x,r.y];this.points=[];this.change();this.updateSurface();this.notice(this.t.shapeDone)}
+ package(){const d=structuredClone(this.draft);for(const f of d.scene.floors)for(const r of f.rooms)if(!r.polygon)throw Error('room outline');parseScene(d.scene,d.assets);if(new Blob([JSON.stringify(d)]).size>3_600_000)throw Error('size');return d}
+ showPreview(){let p;try{p=this.package()}catch(e){this.notice(e.message==='size'?this.t.tooLarge:this.t.invalid);return}const root=this.shadowRoot,h=editDOM('section',{className:'edit preview-mode',dir:this.lang==='he'?'rtl':'ltr'});h.append(this.button('back',this.t.back,()=>this.draw(),{className:'edit-back'}),editDOM('p',{className:'intro'},this.t.previewNote));const content=editDOM('div',{className:'preview-wrap'});content.innerHTML=STYLES+MARKUP;h.append(content);root.replaceChildren(editDOM('style',{},EDIT_CSS),h);this._editorPreview=mountDashboard(root,{...p,language:this.lang,noticeByLanguage:{he:EDIT_TEXT.he.previewNote,en:EDIT_TEXT.en.previewNote},toolsVisible:false})}
+ async save(){
+  if(this.saving||!this.session||this._hass?.user?.is_admin!==true||this._hass.connected===false)return;
+  let p;try{p=this.package()}catch(e){this.notice(e.message==='size'?this.t.tooLarge:this.t.invalid);return}
+  const root=this.shadowRoot,n=this.seq,button=root.getElementById('save');this.saving=true;button.disabled=true;this.notice(this.t.saving);
+  try{
+   const result=await this._hass.callWS({type:'genie_floorplan/save_home',home_id:this.config.home,revision:this.revision,home:p});
+   if(n!==this.seq)return;this.revision=result.revision;this.dirty=JSON.stringify(this.draft)!==JSON.stringify(p);const s=root.getElementById('draft-flag');if(s)s.textContent=this.dirty?this.t.draft:'';this.notice(this.t.saved);
+  }catch(e){if(n===this.seq)this.notice(e?.code==='revision_conflict'?this.t.conflict:this.t.saveError)}
+  finally{if(n===this.seq){this.saving=false;const b=root.getElementById('save');if(b)b.disabled=false}}
+ }
+}
+if(!customElements.get('genie-floorplan-editor'))customElements.define('genie-floorplan-editor',GenieFloorplanEditor);

@@ -1,0 +1,95 @@
+"""Launch a disposable HA dashboard for browser testing, bound only to loopback."""
+import asyncio
+import json
+import logging
+from pathlib import Path
+import shutil
+import socket
+import tempfile
+
+from homeassistant import loader
+from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
+from homeassistant.bootstrap import async_from_config_dict
+from homeassistant.core import HomeAssistant
+from write_synthetic_home import fixture
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+async def run(directory):
+    path = Path(directory)
+    shutil.copytree(ROOT / 'custom_components', path / 'custom_components', ignore=shutil.ignore_patterns('__pycache__'))
+    homes = path / 'genie_floorplan' / 'homes'
+    homes.mkdir(parents=True)
+    data = fixture()
+    data['bindings']['devices'] = {'lounge': ['lock.fixture', 'sensor.fixture']}
+    (homes / 'example.json').write_text(json.dumps(data))
+    (path / '.storage').mkdir()
+    (path / '.storage' / 'onboarding').write_text(json.dumps({
+        'version': 4, 'minor_version': 1, 'key': 'onboarding',
+        'data': {'done': ['user', 'core_config', 'integration', 'analytics']},
+    }))
+    (path / 'dashboard.yaml').write_text('''views:
+  - title: Synthetic Genie test
+    path: proof
+    type: panel
+    cards:
+      - type: custom:genie-floorplan
+        home: example
+        language: en
+  - title: Synthetic editor
+    path: editor
+    type: panel
+    cards:
+      - type: custom:genie-floorplan-editor
+        home: edited-fixture
+        language: en
+  - title: Edited reader
+    path: readback
+    type: panel
+    cards:
+      - type: custom:genie-floorplan
+        home: edited-fixture
+        language: en
+''')
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        port = sock.getsockname()[1]
+    h = HomeAssistant(directory)
+    loader.async_setup(h)
+    h.config.skip_pip = True
+    cfg = {'http': {'server_host': '127.0.0.1', 'server_port': port, 'ip_ban_enabled': False},
+           'genie_floorplan': {}, 'frontend': {}, 'recorder': {}, 'lovelace': {'resource_mode': 'yaml',
+               'resources': [{'url': '/genie-floorplan/card.js', 'type':'module'}],
+               'dashboards': {'synthetic-fixture': {'mode': 'yaml', 'title':'Synthetic fixture',
+                                                   'filename': 'dashboard.yaml','require_admin':False}}}}
+    try:
+        assert await async_from_config_dict(cfg, h) is h
+        assert {'frontend', 'genie_floorplan'} <= h.config.components
+        admin = await h.auth.async_create_user('Synthetic admin', group_ids=[GROUP_ID_ADMIN])
+        member = await h.auth.async_create_user('Synthetic member', group_ids=[GROUP_ID_USER])
+        h.states.async_set('lock.fixture', 'locked', {'friendly_name': 'Synthetic entry lock', 'supported_features': 0})
+        h.states.async_set('light.fixture', 'on', {'friendly_name': 'Synthetic light', 'brightness': 180, 'supported_color_modes': ['brightness']})
+        h.states.async_set('sensor.fixture', '21', {'friendly_name': 'Synthetic sensor', 'unit_of_measurement': '°C'})
+        await h.async_start()
+        await h.async_block_till_done()
+        base = f'http://127.0.0.1:{port}'
+        async def token(user):
+            refresh = await h.auth.async_create_refresh_token(user, client_id=base+'/')
+            return {'access_token': h.auth.async_create_access_token(refresh), 'refresh_token': refresh.token}
+        args = {'base': base, 'admin': await token(admin), 'member': await token(member)}
+        runner = await asyncio.create_subprocess_exec('node', str(ROOT / 'qa/ha_frontend.cjs'), stdin=asyncio.subprocess.PIPE)
+        await asyncio.wait_for(runner.communicate(json.dumps(args).encode()), timeout=52)
+        if runner.returncode:
+            raise SystemExit(runner.returncode)
+        saved=json.loads((homes/'edited-fixture.json').read_text())
+        assert saved['scene']['floors'][0]['rooms'][0]['name']=='Fictional room from HA editor'
+        assert saved['bindings']['lights']['room-1']=='light.fixture'
+    finally:
+        await h.async_stop(force=True)
+
+
+if __name__ == '__main__':
+    logging.basicConfig(level=logging.WARNING)
+    with tempfile.TemporaryDirectory(prefix='genie-ha-ui-fixture-') as temp:
+        asyncio.run(run(temp))

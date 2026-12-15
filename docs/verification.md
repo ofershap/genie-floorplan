@@ -1,0 +1,33 @@
+# Build and verification
+
+From the repository root, use Python 3 with Pillow and Node 20+ with `playwright-core` and Chromium installed. No install or live connection is needed for the portable preview.
+
+```sh
+python src/build.py
+python src/make-card.py
+node --check dist/genie-floorplan.js
+node qa/config.cjs
+node qa/views.cjs
+node qa/domains.cjs
+CHROMIUM_BIN=/path/to/chrome node qa/qa.cjs
+CHROMIUM_BIN=/path/to/chrome node qa/verify.cjs
+CHROMIUM_BIN=/path/to/chrome node qa/states.cjs
+```
+
+The scripts default to `/usr/bin/google-chrome-stable` and write screenshots to `qa-output/` (override with `GENIE_QA_SHOTS`). `verify.cjs` exercises every map control in seven viewport sizes and runs the bundled card with a local mock `hass` object. It does not contact Home Assistant. The connected cover supports position only when HA advertises it and also opens more-info. `domains.cjs` runs the production card in real Chromium against a synthetic Home Assistant frontend object, checks native entity dialog events, verifies direct light/cover/scene action arguments, and checks that late private data cannot redraw the card after a session change. Actual native dialog UI is covered separately by the loopback frontend fixture.
+
+What the comparison validates: a map-first view, dimming and color at fixture positions, distinct unknown vs off, keyboard/accessibility basics, and device-state handling in a mock browser. It does not validate the layout of any real house, the unpublished reference images, full physically rendered lighting, live Home Assistant or every assistive technology.
+
+Technical references: [Home Assistant custom card API](https://contributors.home-assistant.io/frontend/custom-ui/card/), [Picture Elements](https://www.home-assistant.io/dashboards/picture-elements/), [ExperienceLovelace Floorplan](https://experiencelovelace.github.io/ha-floorplan/), [Sweet Home 3D rendered-layer approach](https://github.com/shmuelzon/home-assistant-floor-plan), [Home Live Card Hebrew fork](https://github.com/ofershap/home-live-card/blob/main/README.md).
+
+Before committing, run `python scripts/privacy-check.py` on the staged change. The only raster inputs currently permitted for changed files are the three pinned fictional source renders; gallery additions need individual review. This check does not replace the final history and publication audit.
+
+## Real isolated Home Assistant permission test
+
+Use a disposable Python 3.14 environment with `homeassistant==2026.12.2`, build the fictional demo bundle as above, and run `python qa/ha_core.py`. The script starts a new HA instance on loopback and shuts it down. It never takes an address or credentials for an existing instance. It tests legitimate administrator access, signed-in non-admin denial, pre-auth denial, unknown/malformed/oversized files, no static path, and signed-in reconnect. No household data or devices are used.
+
+For the native dialog test, install the additional pinned fixture dependencies with `python -m pip install -r qa/ha-frontend-requirements.txt` in the same disposable environment. Run `python qa/ha_frontend.py`. It starts a temporary HA instance with its real frontend, creates throwaway users, and opens its actual Lovelace view in Chromium. The admin can load fictional art and open HA's native lock dialog; a signed-in regular member sees no floorplan. It does not send a lock action. The other native domain events are covered by the browser mock; no live device behavior is claimed.
+
+`node qa/editor.cjs` verifies a bilingual synthetic browser journey, including local raster upload and SVG rejection, room and light polygons, marker dragging and keyboard movement, entity bindings, preview with no HA calls, save/reload, a revision conflict, and member denial. `qa/ha_core.py` also proves real editor read/write authorization, exact stored readback, concurrent-writer rejection, validation of malformed raster data, private file mode and no leftover write files. The actual HA frontend fixture creates a new synthetic home through the editor in Chromium, reads the saved floor from the actual reader, and confirms a regular HA member cannot load the editor.
+
+`python scripts/check-hacs-package.py` checks the single-folder integration, HACS metadata, independent PNG icon and exact equality of the generic bundled card. The isolated core suite verifies that `/genie-floorplan/card.js` returns just those bytes and that sample home data has no static URL. The actual frontend fixture registers only that resource and exercises the reader, native lock details and local editor in HA. This is an integration-folder installation test, not a HACS catalog download or listing check.

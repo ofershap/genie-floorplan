@@ -1,0 +1,16 @@
+const path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url');const root=path.join(__dirname,'..'), shots=process.env.GENIE_QA_SHOTS||path.join(root,'qa-output');fs.mkdirSync(shots,{recursive:true});
+const {chromium}=require('playwright-core'), assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||'/usr/bin/google-chrome-stable',args:['--no-sandbox','--disable-background-networking']});const all=[];
+for(const [w,h] of [[1440,900],[1024,768],[820,1180],[390,650]]){const c=await b.newContext({viewport:{width:w,height:h},offline:true});const p=await c.newPage();const errors=[],net=[];p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(/^https?:/.test(r.url()))net.push(r.url())});
+await p.goto(pathToFileURL(path.join(root,'handoff/current-preview.html')).href);await p.locator('#art').evaluate(i=>i.decode());const first=p.locator('#zone0');
+assert.equal(await first.getAttribute('aria-pressed'),'true');assert(await first.evaluate(e=>e.getBoundingClientRect().height>=44));assert(await first.evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}));
+if(w===1440||w===1024||w===820||w===390)await p.screenshot({path:`${shots}/genie-v3-${w}.png`,fullPage:w<600});
+await first.click();assert.equal(await first.getAttribute('aria-pressed'),'false');await p.locator('#color1').click();assert.equal(await first.getAttribute('aria-pressed'),'true');assert.equal(await p.locator('#color1').getAttribute('aria-pressed'),'true');
+if(w===1440){await p.screenshot({path:shots+'/genie-v3-color.png'});}
+await p.locator('#tab0').focus();await p.keyboard.press('ArrowLeft');assert.equal(await p.locator('#tab1').getAttribute('aria-selected'),'true');await p.locator('#art').evaluate(i=>i.decode());
+if(w===1024)await p.screenshot({path:shots+'/genie-v3-upper.png'});
+await p.locator('#tab2').click();assert.equal(await p.locator('#floor-name').innerText(),'קומת המרתף');await p.locator('#art').evaluate(i=>i.decode());if(w===1024)await p.screenshot({path:shots+'/genie-v3-lower.png'});await p.locator('#tab0').click();assert.equal(await p.locator('#color1').getAttribute('aria-pressed'),'true');
+await p.locator('#cover').focus();await p.keyboard.press('Home');assert.equal(await p.locator('#coverv').innerText(),'0%');await p.keyboard.press('End');assert.equal(await p.locator('#coverv').innerText(),'100%');
+await p.locator('#unavailable').click();assert(await first.isDisabled());assert(await p.locator('#toggle0').isDisabled());if(w===1024)await p.screenshot({path:shots+'/genie-v3-unavailable.png'});
+await p.locator('#reset').click();assert.equal(await p.locator('#coverv').innerText(),'68%');assert(!(await first.isDisabled()));assert.equal(await p.locator('#color0').getAttribute('aria-pressed'),'true');
+assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);assert.deepEqual(net,[]);all.push(`${w}x${h} PASS: hit target, tap, color, keyboard floors, retained state, cover, offline/unavailable, reset, no overflow/errors/network`);await c.close();}await b.close();console.log(all.join('\n'))})().catch(e=>{console.error(e);process.exit(1)});
