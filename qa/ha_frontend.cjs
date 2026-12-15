@@ -1,11 +1,11 @@
 const {chromium}=require('playwright-core'),A=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
-const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');
+const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');fs.mkdirSync(shots,{recursive:true});
 (async()=>{
   const input=JSON.parse(fs.readFileSync(0,'utf8'));
   const {base}=input;A(/^http:\/\/127\.0\.0\.1:\d+$/.test(base));
   const chrome=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||'/usr/bin/google-chrome-stable',args:['--no-sandbox','--disable-background-networking']});
   try{
-    for(const role of ['admin','member']){
+    for(const role of ['admin','member','denied']){
       const ctx=await chrome.newContext({viewport:{width:1024,height:768},locale:'en-US'});
       // The fixture sends only ephemeral test credentials, never uses a real login.
       await ctx.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
@@ -13,13 +13,21 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');
       const p=await ctx.newPage();p.on('pageerror',e=>console.error('Frontend JS error',e.message.slice(0,180)));p.on('response',r=>{if(r.status()>=400)console.error('Frontend HTTP',r.status(),new URL(r.url()).pathname)});p.on('websocket',w=>{w.on('socketerror',e=>console.error('Frontend WebSocket failed'));const commands=new Map();w.on('framesent',f=>{try{const x=JSON.parse(f.payload);if(Number.isInteger(x.id))commands.set(x.id,x.type)}catch{}});w.on('framereceived',f=>{try{const r=JSON.parse(f.payload);for(const x of Array.isArray(r)?r:[r]){if(x.type?.startsWith('auth'))console.error('Frontend auth handshake',x.type);if(x.success===false)console.error('Frontend denied',commands.get(x.id),x.error?.code,x.error?.message?.slice(0,100))}}catch{}})});await p.goto(base+'/synthetic-fixture/proof',{waitUntil:'domcontentloaded'});
       const card=p.locator('genie-floorplan');
       try{
-        if(role==='member'){
-          await card.getByText('A Home Assistant administrator is required to view this floorplan.').waitFor({timeout:15000});
+        if(role==='denied'){
+          await card.getByText('You do not have permission to view this floorplan.').waitFor({timeout:15000});
           A.equal(await card.locator('#art').count(),0);
-          await p.screenshot({path:path.join(shots,'phase3-isolated-ha-member.png'),animations:'disabled'});
+          await p.screenshot({path:path.join(shots,'v011-denied-member.png'),animations:'disabled'});
           await p.goto(base+'/synthetic-fixture/editor',{waitUntil:'domcontentloaded'});
           await p.locator('genie-floorplan-editor').getByText('A Home Assistant administrator is required to edit this floorplan.').waitFor({timeout:12000});
 
+        }else if(role==='member'){
+          await card.locator('#art').evaluate(x=>x.decode());
+          A(await card.getByRole('button',{name:/Synthetic entry lock/}).isVisible());
+          await p.screenshot({path:path.join(shots,'v011-permitted-member.png'),animations:'disabled'});
+          await p.goto(base+'/synthetic-fixture/permissions',{waitUntil:'domcontentloaded'});
+          const editor=p.locator('genie-floorplan-editor');
+          await editor.getByText('A Home Assistant administrator is required to edit this floorplan.').waitFor({timeout:12000});
+          A.equal(await editor.locator('#viewer-panel,.workspace-img img').count(),0);
         }else{
           await card.locator('#art').waitFor({timeout:15000});
           await card.locator('#art').evaluate(x=>x.decode());
@@ -30,6 +38,23 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');
           await dialog.getByText('Synthetic entry lock',{exact:true}).first().waitFor({timeout:10000});
           A(await dialog.getByText('Locked',{exact:true}).first().isVisible());
           await p.screenshot({path:path.join(shots,'phase3-isolated-ha-native.png'),animations:'disabled'});
+          await p.goto(base+'/synthetic-fixture/permissions',{waitUntil:'domcontentloaded'});
+          const adminPanel=p.locator('genie-floorplan-editor');
+          await adminPanel.locator('#viewer-panel summary').click();
+          const permitted=adminPanel.getByRole('checkbox',{name:'Synthetic permitted member'});
+          const denied=adminPanel.getByRole('checkbox',{name:'Synthetic denied member'});
+          A(!(await permitted.isChecked())&&!(await denied.isChecked()));
+          await permitted.check();
+          const saveViewers=adminPanel.getByRole('button',{name:'Save viewers'});
+          A(await saveViewers.isEnabled());await saveViewers.click();
+          await adminPanel.getByText('Viewer permissions saved.').waitFor({timeout:6000});
+          A(await permitted.isChecked()&&!(await denied.isChecked()));
+          await p.screenshot({path:path.join(shots,'v011-admin-viewers.png'),animations:'disabled'});
+          await p.setViewportSize({width:390,height:700});
+          A(await adminPanel.locator('#viewer-panel').evaluate(e=>e.scrollWidth<=e.clientWidth+2));
+          A(await permitted.isVisible());
+          await p.screenshot({path:path.join(shots,'v011-admin-viewers-phone.png'),animations:'disabled'});
+          await p.setViewportSize({width:1024,height:768});
           await p.goto(base+'/synthetic-fixture/editor',{waitUntil:'domcontentloaded'});
           const e=p.locator('genie-floorplan-editor'), draw=e.locator('#draw');
           await e.getByRole('button',{name:'Add floor',exact:true}).click({timeout:12000});
@@ -50,6 +75,6 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');
       }catch(error){console.error('Fixture',role,'did not reach expected view',new URL(p.url()).pathname,await p.evaluate(()=>({loaded:document.readyState,ha:!!customElements.get('home-assistant'),genie:!!customElements.get('genie-floorplan'),initial:!!window.hassConnection})));await p.screenshot({path:path.join(shots,`phase3-ha-diagnostic-${role}.png`)});throw error;}
       await ctx.close();
     }
-    console.log('Real Chromium + isolated HA: native lock dialog opened for synthetic admin; member saw neither floorplan nor editor; admin built and saved a new floor from Chromium and read back the saved reader.');
+    console.log('Real Chromium + isolated HA: native lock dialog opened for synthetic admin; admin granted one user through the editor, only that member could view, neither member could edit, and the admin built a new floor and read it back.');
   }finally{await chrome.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

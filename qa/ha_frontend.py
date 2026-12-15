@@ -37,6 +37,13 @@ async def run(directory):
       - type: custom:genie-floorplan
         home: example
         language: en
+  - title: Viewer permissions
+    path: permissions
+    type: panel
+    cards:
+      - type: custom:genie-floorplan-editor
+        home: example
+        language: en
   - title: Synthetic editor
     path: editor
     type: panel
@@ -67,7 +74,8 @@ async def run(directory):
         assert await async_from_config_dict(cfg, h) is h
         assert {'frontend', 'genie_floorplan'} <= h.config.components
         admin = await h.auth.async_create_user('Synthetic admin', group_ids=[GROUP_ID_ADMIN])
-        member = await h.auth.async_create_user('Synthetic member', group_ids=[GROUP_ID_USER])
+        member = await h.auth.async_create_user('Synthetic permitted member', group_ids=[GROUP_ID_USER])
+        denied = await h.auth.async_create_user('Synthetic denied member', group_ids=[GROUP_ID_USER])
         h.states.async_set('lock.fixture', 'locked', {'friendly_name': 'Synthetic entry lock', 'supported_features': 0})
         h.states.async_set('light.fixture', 'on', {'friendly_name': 'Synthetic light', 'brightness': 180, 'supported_color_modes': ['brightness']})
         h.states.async_set('sensor.fixture', '21', {'friendly_name': 'Synthetic sensor', 'unit_of_measurement': '°C'})
@@ -77,11 +85,12 @@ async def run(directory):
         async def token(user):
             refresh = await h.auth.async_create_refresh_token(user, client_id=base+'/')
             return {'access_token': h.auth.async_create_access_token(refresh), 'refresh_token': refresh.token}
-        args = {'base': base, 'admin': await token(admin), 'member': await token(member)}
+        args = {'base': base, 'admin': await token(admin), 'member': await token(member), 'denied': await token(denied)}
         runner = await asyncio.create_subprocess_exec('node', str(ROOT / 'qa/ha_frontend.cjs'), stdin=asyncio.subprocess.PIPE)
-        await asyncio.wait_for(runner.communicate(json.dumps(args).encode()), timeout=52)
+        await asyncio.wait_for(runner.communicate(json.dumps(args).encode()), timeout=78)
         if runner.returncode:
             raise SystemExit(runner.returncode)
+        shared=json.loads((homes/'example.json').read_text());assert shared['viewer_ids']==[member.id]
         saved=json.loads((homes/'edited-fixture.json').read_text())
         assert saved['scene']['floors'][0]['rooms'][0]['name']=='Fictional room from HA editor'
         assert saved['bindings']['lights']['room-1']=='light.fixture'

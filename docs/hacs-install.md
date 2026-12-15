@@ -1,10 +1,10 @@
 # HACS installation
 
-Add `https://github.com/ofershap/genie-floorplan` to HACS as a custom **Integration** repository, or use the default catalog after the pending submission is accepted. Install the latest reviewed release, then follow the local setup:
+Add `https://github.com/ofershap/genie-floorplan` to HACS as a custom **Integration** repository, or use the default catalog if it is accepted. Install the latest reviewed release, then follow the local setup:
 
 1. Add `genie_floorplan:` to `configuration.yaml`, check the configuration, and restart Home Assistant.
 2. Register `/genie-floorplan/card.js` as a JavaScript Module in Dashboard Resources. One URL provides the reader and visual editor. If it is missing, verify the integration loaded before changing other resources.
-3. Follow [local setup](ha-local.md) and try a fictional home first. The two cards share a home ID. You still need administrator permission to view or edit the local package.
+3. Follow [local setup](ha-local.md) and try a fictional home first. The two cards share a home ID. In v0.1.1, reading requires administrator access or a viewer grant for that map. Only administrators can edit a map or change its viewer list.
 
 The earliest tested Home Assistant version is **2026.12.2**. The home lives under `genie_floorplan/homes/`, outside `custom_components/`; updating the integration does not replace it. Keep ordinary private HA backups. Only the generic card is static, not the saved home or any floor image.
 
