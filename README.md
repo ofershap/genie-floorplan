@@ -22,6 +22,7 @@ Open the [live demo](https://ofershap.github.io/genie-floorplan/) or download [t
 - **The editor is visual.** Upload floor art, trace rooms and light areas, place markers, bind Home Assistant entities, preview, then save locally.
 - **Real Home Assistant control.** The reader controls lights, covers and floor scenes directly. Climate, media, vacuums, cameras and locks open Home Assistant's native controls.
 - **English and Hebrew are first-class.** Strings, layout, keyboard direction and accessible labels switch together, including RTL.
+- **Choose who sees each map.** In v0.1.1, administrators can grant map access to selected Home Assistant users without granting extra device control. [Set viewer permissions](docs/ha-local.md#choose-who-can-view-each-map).
 - **Local by design.** Private floor art and entity bindings belong behind Home Assistant authentication, not in public `www` storage or dashboard YAML.
 
 ## Install

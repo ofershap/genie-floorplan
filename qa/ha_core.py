@@ -8,10 +8,28 @@ import socket
 import tempfile
 
 from aiohttp import ClientSession, ClientTimeout, WSMsgType
-from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
+from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_READ_ONLY, GROUP_ID_USER
 from homeassistant import loader
 from homeassistant.bootstrap import async_from_config_dict
+from homeassistant.components.light import ColorMode, LightEntity
+from homeassistant.components.light.const import DATA_COMPONENT
 from homeassistant.core import HomeAssistant
+
+class FixtureLight(LightEntity):
+    _attr_name = 'Fixture'
+    _attr_supported_color_modes = {ColorMode.ONOFF}
+    _attr_color_mode = ColorMode.ONOFF
+    _attr_is_on = False
+    _attr_should_poll = False
+
+    async def async_turn_on(self, **kwargs):
+        self._attr_is_on = True
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs):
+        self._attr_is_on = False
+        self.async_write_ha_state()
+
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -28,7 +46,7 @@ async def request(session, base, token, home_id, operation='get_home', **extra):
         if token is not None:
             await ws.send_json({'type': 'auth', 'access_token': token})
             assert (await recv(ws))['type'] == 'auth_ok'
-        await ws.send_json({'id': 1, 'type': 'genie_floorplan/'+operation, 'home_id': home_id, **extra})
+        await ws.send_json({'id': 1, 'type': 'genie_floorplan/'+operation, 'home_id': home_id, **extra} if home_id is not None else {'id': 1, 'type': operation, **extra})
         frame = await asyncio.wait_for(ws.receive(),8)
         return frame.json() if frame.type == WSMsgType.TEXT else {'type': 'connection_closed'}
 
@@ -42,6 +60,8 @@ async def run(directory):
     synthetic = homes / 'example.json'
     synthetic.write_text(json.dumps(payload))
     (homes / 'link.json').symlink_to(synthetic)
+    (homes / 'other.json').write_text(json.dumps(payload))
+    (homes / 'bad-acl.json').write_text(json.dumps({**payload, 'viewer_ids': 'invalid'}))
     (homes / 'invalid.json').write_text('not JSON')
     (homes / 'large.json').write_bytes(b' ' * (12 * 1024 * 1024 + 1))
     with socket.socket() as sock:
@@ -50,18 +70,22 @@ async def run(directory):
     h = HomeAssistant(directory)
     loader.async_setup(h)
     h.config.skip_pip = True
-    cfg = {'http': {'server_host': '127.0.0.1', 'server_port': port, 'ip_ban_enabled': False}, 'genie_floorplan': {}}
+    cfg = {'http': {'server_host': '127.0.0.1', 'server_port': port, 'ip_ban_enabled': False}, 'genie_floorplan': {}, 'light': {}}
     assert await async_from_config_dict(cfg, h) is h
     assert 'genie_floorplan' in h.config.components
     admin = await h.auth.async_create_user('Synthetic admin', group_ids=[GROUP_ID_ADMIN])
     normal = await h.auth.async_create_user('Synthetic member', group_ids=[GROUP_ID_USER])
+    denied_user = await h.auth.async_create_user('Synthetic denied', group_ids=[GROUP_ID_USER])
+    readonly = await h.auth.async_create_user('Synthetic readonly', group_ids=[GROUP_ID_READ_ONLY])
+    restricted = await h.auth.async_create_user('Synthetic restricted', group_ids=[])
+    await h.data[DATA_COMPONENT].async_add_entities([FixtureLight()])
     assert admin.is_admin and not normal.is_admin
 
     async def token(user):
         refresh = await h.auth.async_create_refresh_token(user, client_id='http://127.0.0.1/')
         return h.auth.async_create_access_token(refresh)
 
-    a, n = await token(admin), await token(normal)
+    a, n, d, ro, limited = [await token(u) for u in (admin, normal, denied_user, readonly, restricted)]
     try:
         await h.async_start()
         await h.async_block_till_done()
@@ -73,7 +97,7 @@ async def run(directory):
             assert not regular['success'] and regular['error']['code'] == 'unauthorized' and 'result' not in regular
             signed_out = await request(session, base, None, 'example')
             assert signed_out['type'] == 'auth_invalid' and 'result' not in signed_out
-            for bad in ('missing', 'link', 'large', 'invalid'):
+            for bad in ('missing', 'link', 'large', 'invalid', 'bad-acl'):
                 r = await request(session, base, a, bad)
                 assert not r['success'] and r['error']['code'] == 'home_unavailable' and 'result' not in r, r
             unsafe_id = await request(session, base, a, '../example')
@@ -87,8 +111,9 @@ async def run(directory):
             again = await request(session, base, a, 'example')
             assert again['success'] and again['result'] == payload
             missing = await request(session, base, a, 'editor-fixture', 'get_editable')
-            assert missing['result']=={'home':None,'revision':None}
-            for operation,extra in [('get_editable',{}),('save_home',{'home':payload,'revision':None})]:
+            assert missing['result']['home'] is None and missing['result']['revision'] is None and missing['result']['viewer_ids']==[]
+            assert {x['id'] for x in missing['result']['viewer_options']} == {u.id for u in (normal, denied_user, readonly, restricted)}
+            for operation,extra in [('get_editable',{}),('save_home',{'home':payload,'revision':None}),('save_viewers',{'viewer_ids':[normal.id],'revision':None})]:
                 denied=await request(session,base,n,'editor-fixture',operation,**extra)
                 assert not denied['success'] and denied['error']['code']=='unauthorized'
                 anonymous=await request(session,base,None,'editor-fixture',operation,**extra)
@@ -99,7 +124,7 @@ async def run(directory):
             revision=first['result']['revision']
             assert ((homes/'editor-fixture.json').stat().st_mode & 0o777)==0o600
             found=await request(session,base,a,'editor-fixture','get_editable')
-            assert found['result']=={'home':payload,'revision':revision}
+            assert found['result']['home']==payload and found['result']['revision']==revision and found['result']['viewer_ids']==[]
             assert (await request(session,base,a,'editor-fixture'))['result']==payload
             stale=await request(session,base,a,'editor-fixture','save_home',home=payload,revision=None)
             assert not stale['success'] and stale['error']['code']=='revision_conflict'
@@ -112,6 +137,44 @@ async def run(directory):
             race=await asyncio.gather(*[request(session,base,a,'editor-fixture','save_home',home=altered,revision=revision) for _ in range(2)])
             assert sum(r['success'] for r in race)==1 and any(r.get('error',{}).get('code')=='revision_conflict' for r in race)
             assert (await request(session,base,a,'editor-fixture'))['result']==altered
+            initial = (await request(session, base, a, 'example', 'get_editable'))['result']
+            for ids in (['f'*32], [admin.id], [normal.id,normal.id], ['bad'], [None]):
+                bad = await request(session, base, a, 'example', 'save_viewers', revision=initial['revision'], viewer_ids=ids)
+                assert not bad['success'] and bad['error']['code']=='invalid_viewers' and 'result' not in bad
+            grant = await request(session, base, a, 'example', 'save_viewers', revision=initial['revision'], viewer_ids=[normal.id,readonly.id,restricted.id])
+            assert grant['success'], grant
+            grant_revision = grant['result']['revision']
+            assert ((homes/'example.json').stat().st_mode & 0o777)==0o600
+            for who in (a,n,ro):
+                can_view=await request(session,base,who,'example')
+                assert can_view['result']==payload and 'viewer_ids' not in can_view['result']
+            less=await request(session,base,limited,'example')
+            assert less['success'] and less['result']['assets']==payload['assets'] and less['result']['bindings']=={'lights':{}}
+            for home in ('example','missing','bad-acl'):
+                denied=await request(session,base,d,home)
+                assert denied==regular and 'result' not in denied
+            assert (await request(session,base,n,'other'))==regular
+            for endpoint,params in [('get_editable',{}),('save_home',{'home':payload,'revision':grant_revision}),('save_viewers',{'viewer_ids':[denied_user.id],'revision':grant_revision})]:
+                result=await request(session,base,n,'example',endpoint,**params)
+                assert not result['success'] and result['error']['code']=='unauthorized' and 'result' not in result
+            assert (await request(session,base,ro,'example','get_editable'))['error']['code']=='unauthorized'
+            assert h.states.is_state('light.fixture','off')
+            action={'domain':'light','service':'turn_on','service_data':{'entity_id':'light.fixture'}}
+            no_control=await request(session,base,ro,None,'call_service',**action)
+            assert not no_control['success'] and h.states.is_state('light.fixture','off'), no_control
+            control=await request(session,base,n,None,'call_service',**action)
+            assert control['success'] and h.states.is_state('light.fixture','on'), control
+            stale_change=await request(session,base,a,'example','save_home',home=payload,revision=initial['revision'])
+            assert stale_change['error']['code']=='revision_conflict'
+            normal_save=await request(session,base,a,'example','save_home',home=altered,revision=grant_revision)
+            assert normal_save['success'] and (await request(session,base,n,'example'))['result']==altered
+            stale_acl=await request(session,base,a,'example','save_viewers',revision=grant_revision,viewer_ids=[])
+            assert stale_acl['error']['code']=='revision_conflict'
+            revoke=await request(session,base,a,'example','save_viewers',revision=normal_save['result']['revision'],viewer_ids=[])
+            assert revoke['success'] and (await request(session,base,n,'example'))==regular
+            assert (await request(session,base,a,'example'))['result']==altered
+            assert 'viewer_ids' not in json.loads((homes/'example.json').read_bytes())
+            print('Per-map ACL: legacy deny, stable-ID grants for one map, no denial payload, no reader ACL metadata, entity read policy, native HA read-only vs member control, admin-only ACL, stale write protection, content save preserves grants, revocation')
             assert not list(homes.glob('.genie-write-*'))
             print('Editor: real admin read/write, signed-out and member denial, invalid image denial, durable exact readback, concurrent conflict and private file mode')
         print(f'HA Core {version("homeassistant")}: loopback admin data; member and pre-auth denial; no static URL; invalid IDs, symlink, malformed and oversized fail closed; new connection retrieves correct data')

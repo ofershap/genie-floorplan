@@ -25,7 +25,7 @@ for(const [i,d] of domains.entries())states[d+'.fixture']={state:['heat','paused
    const card=document.querySelector('genie-floorplan');const user={id:'fixture-admin',is_admin:true};
    window.check={card,services:[],details:[],loads:[],queued:[],h:{user,language,states,connection:{},connected:true}};const q=window.check;
    q.h.callService=async(...args)=>{q.services.push(args);if(q.rejectService)throw Error('Simulated denial')};
-   q.h.callWS=msg=>{q.loads.push(msg);if(q.hold)return new Promise((ok,bad)=>q.queued.push({ok,bad}));return Promise.resolve({...fixture,bindings})};
+   q.h.callWS=msg=>{q.loads.push(msg);if(q.hold&&q.h.user.is_admin)return new Promise((ok,bad)=>q.queued.push({ok,bad}));return q.h.user.id==='other'?Promise.reject({code:'unauthorized'}):Promise.resolve({...fixture,bindings})};
    q.fresh=()=>{card.hass={...q.h}};q.payload={...fixture,bindings};
    card.setConfig({home:'synthetic-example',language});q.fresh();document.addEventListener('hass-more-info',e=>q.details.push(e.detail.entityId));
   },{fixture,bindings,states,language});
@@ -62,9 +62,9 @@ for(const [i,d] of domains.entries())states[d+'.fixture']={state:['heat','paused
   await p.waitForFunction(()=>check.queued.length===1);
   await p.evaluate(()=>{check.h.user={id:'other',is_admin:false};check.fresh();check.queued.shift().ok(check.payload)});
   A.equal(await l('#art').count(),0);A(await l('ha-card').isVisible());
-  A.equal(await p.evaluate(()=>check.loads.length),2);
+  A.equal(await p.evaluate(()=>check.loads.length),3);
   await p.evaluate(()=>{check.hold=false;check.h.user={id:'fixture-admin',is_admin:true};check.h.connection={};check.fresh()});
-  await l('#art').evaluate(x=>x.decode());A.equal(await p.evaluate(()=>check.loads.length),3);
+  await l('#art').evaluate(x=>x.decode());A.equal(await p.evaluate(()=>check.loads.length),4);
   await p.evaluate(()=>{check.h.callWS=()=>Promise.reject({code:'home_unavailable'});check.fresh();check.card.setConfig({home:'missing'})});
   A.equal(await l('#art').count(),0);A(await l('ha-card').isVisible());A.deepEqual(requests,[]);A.deepEqual(errors,[]);
   console.log(`${width}×${height} ${language}: private home lifecycle, domain details, read-only sensors, cover/scene actions, live updates and unavailable states`);

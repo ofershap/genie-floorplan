@@ -27,7 +27,7 @@ class GenieFloorplan extends HTMLElement {
   set hass(hass){this._hass=hass;this._connect()}
   _lang(){return (this._displayLanguage||this._config?.language||this._hass?.language||'en').toLowerCase().startsWith('he')?'he':'en'}
   _message(kind){
-    const he=this._lang()==='he';const text=({loading:he?'מפת הבית נטענת…':'Loading floorplan…',offline:he?'אין חיבור ל־Home Assistant.':'Home Assistant is disconnected.',denied:he?'ניתן לפתוח את המפה עם חשבון מנהל בלבד.':'A Home Assistant administrator is required to view this floorplan.',missing:he?'המפה אינה זמינה. בדוק את ההגדרות המקומיות.':'Floorplan unavailable. Check the local Genie Floorplan setup.'})[kind];
+    const he=this._lang()==='he';const text=({loading:he?'מפת הבית נטענת…':'Loading floorplan…',offline:he?'אין חיבור ל־Home Assistant.':'Home Assistant is disconnected.',denied:he?'אין לך הרשאה לצפות במפה הזאת.':'You do not have permission to view this floorplan.',missing:he?'המפה אינה זמינה. בדוק את ההגדרות המקומיות.':'Floorplan unavailable. Check the local Genie Floorplan setup.'})[kind];
     const panel=document.createElement('ha-card');panel.dir=he?'rtl':'ltr';panel.style.padding='16px';panel.setAttribute('role','status');panel.textContent=text;this.shadowRoot.replaceChildren(panel);
   }
   _stop(){this._generation++;this._dashboard?.dispose();this._dashboard=null;this._session=null;this._attempted=false;this._scene=null;this._bindings=null;this.shadowRoot.replaceChildren()}
@@ -38,7 +38,6 @@ class GenieFloorplan extends HTMLElement {
     if(!user?.id||h.connected===false||typeof h.callWS!=='function'){
       if(this._session||this._dashboard)this._stop();this._message(h?.connected===false?'offline':'loading');return;
     }
-    if(user.is_admin!==true){if(this._session||this._dashboard)this._stop();this._message('denied');return}
     if(this._session?.user!==user.id||this._session?.connection!==h.connection){this._stop();this._session={user:user.id,connection:h.connection}}
     if(this._dashboard){this._sync();return}
     if(this._attempted)return;this._attempted=true;this._message('loading');const generation=this._generation,home=this._config.home;
@@ -72,7 +71,7 @@ class GenieFloorplan extends HTMLElement {
     return {name:typeof name==='string'&&name?name.slice(0,150):id, state:String(state??'').slice(0,120), available:live(value), domain:entityDomain(id)};
   }
   _more(id){if(live(this._entity(id))&&this._canAct())this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}))}
-  _canAct(){return this._hass?.connected!==false&&!!(this._synthetic||this._hass?.user?.is_admin===true)}
+  _canAct(){return this._hass?.connected!==false&&!!(this._synthetic||this._dashboard&&this._session?.user===this._hass?.user?.id)}
   _device(r,i){const id=this._devices(r)[i];if(!['sensor','binary_sensor'].includes(entityDomain(id)))this._more(id)}
   _quick(f,i){const id=this._scenes(f)[i];if(sceneReady(this._entity(id))&&this._canAct())return this._hass.callService('scene','turn_on',{entity_id:id})}
   _cover({floor,position}){

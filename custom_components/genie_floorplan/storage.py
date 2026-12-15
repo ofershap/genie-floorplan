@@ -17,6 +17,8 @@ from PIL import Image, UnidentifiedImageError
 MAX_BYTES = 12 * 1024 * 1024
 MAX_EDIT_BYTES = 3_600_000
 DOMAIN = 'genie_floorplan'
+MAX_VIEWERS = 1024
+USER_ID = re.compile(r'[a-f0-9]{32}')
 KEY = re.compile(r'[a-z][a-z0-9_-]{0,63}')
 ENTITY = re.compile(r'([a-z_]+)\.[a-z0-9_]+')
 TYPES = {'png': 'PNG', 'jpeg': 'JPEG', 'webp': 'WEBP'}
@@ -63,6 +65,24 @@ def _revision(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def checked_viewers(value):
+    if (not isinstance(value, list) or len(value) > MAX_VIEWERS
+        or not all(isinstance(uid, str) and USER_ID.fullmatch(uid) for uid in value)
+        or len(set(value)) != len(value)):
+        raise ValueError('Invalid viewers')
+    return value
+
+
+def _decode(raw):
+    package = json.loads(raw)
+    if not isinstance(package, dict):
+        raise ValueError('Invalid home package')
+    viewers = checked_viewers(package.pop('viewer_ids', []))
+    if set(package) != {'scene', 'assets', 'bindings'} or not all(isinstance(v, dict) for v in package.values()):
+        raise ValueError('Invalid home package')
+    return package, viewers
+
+
 def read_home(config_dir, home_id, allow_new=False):
     if not _key(home_id):
         raise ValueError('Invalid home identifier')
@@ -71,12 +91,10 @@ def read_home(config_dir, home_id, allow_new=False):
             raw = _read_at(folder, f'{home_id}.json')
     except FileNotFoundError:
         if allow_new:
-            return None, None
+            return None, None, []
         raise
-    payload = json.loads(raw)
-    if not isinstance(payload, dict) or set(payload) != {'scene', 'assets', 'bindings'} or not all(isinstance(v, dict) for v in payload.values()):
-        raise ValueError('Invalid home package')
-    return payload, _revision(raw)
+    package, viewers = _decode(raw)
+    return package, _revision(raw), viewers
 
 
 def _pct(value):
@@ -158,31 +176,57 @@ def validate_home(home):
                 raise ValueError('Invalid entity binding')
 
 
+def _encode(home, viewers):
+    document = {**home, 'viewer_ids': sorted(viewers)} if viewers else home
+    return json.dumps(document, ensure_ascii=False, allow_nan=False, separators=(',', ':')).encode()
+
+
+def _replace(folder, filename, raw):
+    if len(raw) > MAX_BYTES:
+        raise ValueError('Home package too large')
+    temporary = f'.genie-write-{uuid.uuid4().hex}'
+    try:
+        fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=folder)
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, filename, src_dir_fd=folder, dst_dir_fd=folder)
+        os.fsync(folder)
+    finally:
+        try:
+            os.unlink(temporary, dir_fd=folder)
+        except FileNotFoundError:
+            pass
+    return _revision(raw)
+
+
 def save_home(config_dir, home_id, home, expected):
     if not _key(home_id):
         raise ValueError('Invalid home identifier')
-    raw=json.dumps(home,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode()
-    if len(raw)>MAX_EDIT_BYTES:
+    if len(_encode(home, [])) > MAX_EDIT_BYTES:
         raise ValueError('Home package too large')
     validate_home(home)
-    filename=f'{home_id}.json'
-    with _directory(config_dir,create=True) as folder:
+    filename = f'{home_id}.json'
+    with _directory(config_dir, create=True) as folder:
         try:
-            current=_revision(_read_at(folder,filename))
+            current = _read_at(folder, filename)
         except FileNotFoundError:
-            current=None
-        if current!=expected:
+            current = None
+        if (_revision(current) if current is not None else None) != expected:
             raise Conflict
-        temporary=f'.genie-write-{uuid.uuid4().hex}'
-        try:
-            fd=os.open(temporary,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600,dir_fd=folder)
-            with os.fdopen(fd,'wb') as stream:
-                stream.write(raw);stream.flush();os.fsync(stream.fileno())
-            os.replace(temporary,filename,src_dir_fd=folder,dst_dir_fd=folder)
-            os.fsync(folder)
-        finally:
-            try:
-                os.unlink(temporary,dir_fd=folder)
-            except FileNotFoundError:
-                pass
-    return _revision(raw)
+        viewers = _decode(current)[1] if current is not None else []
+        return _replace(folder, filename, _encode(home, viewers))
+
+
+def save_viewers(config_dir, home_id, viewers, expected):
+    if not _key(home_id):
+        raise ValueError('Invalid home identifier')
+    checked_viewers(viewers)
+    filename = f'{home_id}.json'
+    with _directory(config_dir) as folder:
+        current = _read_at(folder, filename)
+        if _revision(current) != expected:
+            raise Conflict
+        home, _ = _decode(current)
+        return _replace(folder, filename, _encode(home, viewers))
