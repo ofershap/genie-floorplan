@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a reproducible Genie Floorplan bug
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Keep real homes private. Do not attach real floor plans, home photos, device inventories, entity IDs, tokens, or unredacted logs.** Reproduce with the fictional demo or a synthetic map and replace any identifying details.
+  - type: input
+    id: versions
+    attributes:
+      label: Home Assistant and Genie Floorplan versions
+      placeholder: Home Assistant 2026.12.2, Genie Floorplan 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      description: List the steps using only fictional or sanitized data.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: This issue contains no real home details, private device data, credentials, or unredacted logs.
+          required: true

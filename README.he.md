@@ -7,8 +7,15 @@
 **כרטיס מפת בית בסגנון תלת־ממד ורכיב מקומי ל־Home Assistant.** הכלי הופך הדמיית קומה לדשבורד עצמו: החדרים נדלקים במקום שלהם, הקומות מחוברות בסרגל אחד, וכרטיס התצוגה מפעיל ישויות אמיתיות ישירות מהמפה. העורך והדשבורד עובדים בעברית ובאנגלית, כולל פריסה מימין לשמאל.
 
 [![מאגר HACS מותאם](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://www.hacs.xyz/docs/faq/custom_repositories/) [![תמיכה ב־Home Assistant 2026.12.2 ומעלה](https://img.shields.io/badge/Home%20Assistant-2026.12.2%2B-41BDF5)](https://www.home-assistant.io/) [![רישיון MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![בדיקת HACS](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml) [![בדיקת Hassfest](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml)
 
 ![מפת בית דמיונית עם חדרים מרוהטים ותאורה לפי אזורי החדרים](docs/screens/release-hero.png)
+
+## מתחילים בשלושה צעדים
+
+1. **מנסים.** פתחו את [הדמו החי](https://ofershap.github.io/genie-floorplan/) כדי להתנסות במפה הדמיונית בלי להתקין דבר.
+2. **מתקינים.** הוסיפו את הפרויקט ל־HACS כרכיב מסוג **Integration** או [התקינו ידנית](docs/ha-local.md). נדרשת גרסת Home Assistant 2026.12.2 ומעלה.
+3. **מוסיפים את הכרטיסים.** רשמו את הקובץ `/genie-floorplan/card.js`, ואז [הוסיפו את כרטיסי התצוגה והעריכה](docs/ha-local.md#visual-editor) עם אותו מזהה `home`. התחילו בדוגמה הדמיונית.
 
 ## נסו את ההדגמה
 

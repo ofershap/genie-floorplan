@@ -5,8 +5,15 @@
 **A 3D-style floorplan card and local integration for Home Assistant.** Turn rendered floor art into the smart-home dashboard itself: rooms glow where the lights are, floors sit on one rail, and the reader controls real Home Assistant entities from the map. The visual editor and dashboard work in English and Hebrew, including right-to-left layouts.
 
 [![HACS custom repository](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://www.hacs.xyz/docs/faq/custom_repositories/) [![Home Assistant 2026.12.2+](https://img.shields.io/badge/Home%20Assistant-2026.12.2%2B-41BDF5)](https://www.home-assistant.io/) [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![HACS validation](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml) [![Hassfest validation](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml)
 
 ![Genie Floorplan showing a furnished fictional entry floor with room-shaped lighting](docs/screens/release-hero.png)
+
+## Quick start
+
+1. **Try it.** Open the [live demo](https://ofershap.github.io/genie-floorplan/) to use the fictional map without installing anything.
+2. **Install it.** Add the project as a custom **Integration** in HACS, or [install it manually](docs/ha-local.md). Use Home Assistant 2026.12.2 or later.
+3. **Add your cards.** Register `/genie-floorplan/card.js`, then [add the reader and editor](docs/ha-local.md#visual-editor) with the same `home` ID. Start with the fictional example.
 
 ## Try the demo
 
