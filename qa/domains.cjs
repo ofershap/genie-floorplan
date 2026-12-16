@@ -32,39 +32,34 @@ for(const [i,d] of domains.entries())states[d+'.fixture']={state:['heat','paused
   const c=p.locator('genie-floorplan'), l=s=>c.locator(s);
   await l('#art').evaluate(x=>x.decode());
   A.deepEqual(await p.evaluate(()=>check.loads),[{type:'genie_floorplan/get_home',home_id:'synthetic-example'}]);
-  A(!(await l('#preset-bar').isVisible()));A(!(await l('#demo-actions').isVisible()));
-  A.equal(await l('#coverv').innerText(),'62%');
-  if(language==='he'){A((await l('#device4').innerText()).includes('Door lock נעול'));A((await l('#device2').innerText()).includes('Cleaning robot בתחנת העגינה'));}
-  if(width===1024){for(const sel of ['#art','#brightness','#coverpos','#ha-scene0','#ha-scene1']){const r=await l(sel).boundingBox();A(r&&r.y+r.height<=height,sel+' outside first viewport');}}A.equal(await l('#brightnessv').innerText(),'50%');
-  A((await l('.device-reading').first().innerText()).includes('23.5 °C'));A.equal(await l('button[data-device]').count(),5);
-  A(await l('#ha-scene1').isDisabled());A(!await l('#ha-scene0').isDisabled());
-  for(let i=0;i<5;i++)await l('#device'+i).click();
-  await l('#cover').click();
-  A.deepEqual(await p.evaluate(()=>check.details),[...domains.slice(0,5).map(d=>d+'.fixture'),'cover.fixture']);
+  const room=()=>l('[data-open=room][data-key="0"]').click();
+  const hide=()=>l('#gc-dismiss').click();
+  await room();A.equal(await l('#gc-range-value').innerText(),'50%');
+  if(language==='he'){A((await l('[data-device="4"]').innerText()).replace(/\s+/g,' ').includes('Door lock נעול'));A((await l('[data-device="2"]').innerText()).replace(/\s+/g,' ').includes('Cleaning robot בתחנת העגינה'));}
+  A((await l('#gc-panel-content .gc-rows p').first().innerText()).includes('23.5 °C'));A.equal(await l('button[data-device]').count(),5);
+  for(let i=0;i<5;i++){await l('[data-device="'+i+'"]').click();if(i<4)await room();}
+  A.deepEqual(await p.evaluate(()=>check.details),domains.slice(0,5).map(d=>d+'.fixture'));
   A.deepEqual(await p.evaluate(()=>check.services),[]);
-  await l('#coverpos').focus();await p.keyboard.press('Home');
+  await l('#gc-more').click();await l('[data-open=loose]').click();A.equal(await l('#gc-range-value').innerText(),'62%');
+  await l('#gc-cover-range').focus();await p.keyboard.press('Home');
   A.deepEqual(await p.evaluate(()=>check.services.at(-1)),['cover','set_cover_position',{entity_id:'cover.fixture',position:0}]);
-  await l('#ha-scene0').click();
-  A.deepEqual(await p.evaluate(()=>check.services.at(-1)),['scene','turn_on',{entity_id:'scene.evening'}]);
   await p.evaluate(()=>{check.h.states['camera.fixture'].state='unavailable';check.h.states['sensor.fixture'].state='25.0';check.h.states['cover.fixture'].attributes.current_position=27;check.fresh()});
-  A(await l('#device3').isDisabled());A((await l('.device-reading').first().innerText()).includes('25.0 °C'));A.equal(await l('#coverv').innerText(),'27%');
-  await l('#zone5').evaluate(el=>{ if(el.dataset.pick) el.click() });
-  const roomOnly=l('button.zone[data-pick]').first();if(await roomOnly.count()){await roomOnly.click();A(await l('.device-reading').first().isVisible());await l('#zone0').click()}
-  await l('#tab1').click();A.equal(await l('#ha-scene0').innerText(),'Upstairs only');A.equal(await l('#coverpos').count(),0);
-  await l('#tab0').click();const n=await p.evaluate(()=>check.loads.length);A.equal(n,1);
-  await p.evaluate(()=>{check.rejectService=true});await l('#ha-scene0').click();await l('#fault').waitFor({state:'visible'});
-  await p.evaluate(()=>{check.rejectService=false});await l('#ha-scene0').click();
-  await p.evaluate(()=>window.scrollTo(0,0));await l('#art').evaluate(x=>x.decode());
-  await p.screenshot({path:path.join(shots,`phase3-${language}-${width}.png`),fullPage:true});
-  A(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await p.evaluate(()=>{check.h.connected=false;check.fresh()});A.equal(await l('#art').count(),0);
+  A.equal(await l('#gc-range-value').innerText(),'27%');await hide();await room();
+  A(await l('[data-device="3"]').isDisabled());A((await l('#gc-panel-content .gc-rows p').first().innerText()).includes('25.0 °C'));await hide();
+  A(await l('[data-scene="1"]').isDisabled());await l('[data-scene="0"]').click();
+  A.deepEqual(await p.evaluate(()=>check.services.at(-1)),['scene','turn_on',{entity_id:'scene.evening'}]);
+  A.equal(await p.evaluate(()=>check.loads.length),1);
+  await p.evaluate(()=>{check.rejectService=true});await l('[data-scene="0"]').click();await l('#gc-status').waitFor({state:'visible'});
+  await p.evaluate(()=>{check.rejectService=false;check.h.connected=false;check.fresh()});A.equal(await l('#art').count(),1);A(await l('[data-scene="0"]').isDisabled());
   await p.evaluate(()=>{check.hold=true;check.h.connected=true;check.fresh()});
   await p.waitForFunction(()=>check.queued.length===1);
   await p.evaluate(()=>{check.h.user={id:'other',is_admin:false};check.fresh();check.queued.shift().ok(check.payload)});
-  A.equal(await l('#art').count(),0);A(await l('ha-card').isVisible());
+  await l('ha-card').getByText(/permission|הרשאה/).waitFor();A.equal(await l('#art').count(),0);
   A.equal(await p.evaluate(()=>check.loads.length),3);
   await p.evaluate(()=>{check.hold=false;check.h.user={id:'fixture-admin',is_admin:true};check.h.connection={};check.fresh()});
   await l('#art').evaluate(x=>x.decode());A.equal(await p.evaluate(()=>check.loads.length),4);
+  await p.screenshot({path:path.join(shots,`phase3-${language}-${width}.png`),fullPage:true});
+  A(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await p.evaluate(()=>{check.h.callWS=()=>Promise.reject({code:'home_unavailable'});check.fresh();check.card.setConfig({home:'missing'})});
   A.equal(await l('#art').count(),0);A(await l('ha-card').isVisible());A.deepEqual(requests,[]);A.deepEqual(errors,[]);
   console.log(`${width}×${height} ${language}: private home lifecycle, domain details, read-only sensors, cover/scene actions, live updates and unavailable states`);

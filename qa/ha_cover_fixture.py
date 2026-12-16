@@ -5,7 +5,7 @@ from homeassistant.components.cover.const import DATA_COMPONENT
 
 class FixtureCover(CoverEntity):
     _attr_should_poll = False
-    _attr_supported_features = CoverEntityFeature.OPEN | CoverEntityFeature.CLOSE | CoverEntityFeature.SET_POSITION
+    _attr_supported_features = CoverEntityFeature.OPEN | CoverEntityFeature.CLOSE | CoverEntityFeature.SET_POSITION | CoverEntityFeature.STOP
 
     def __init__(self, direction, position):
         self._attr_name = f'Fixture {direction}'
@@ -21,6 +21,9 @@ class FixtureCover(CoverEntity):
 
     async def async_close_cover(self, **kwargs):
         self._set(0)
+        self.async_write_ha_state()
+
+    async def async_stop_cover(self, **kwargs):
         self.async_write_ha_state()
 
     async def async_set_cover_position(self, **kwargs):

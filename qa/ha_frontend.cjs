@@ -22,6 +22,7 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
 
         }else if(role==='member'){
           await card.locator('#art').evaluate(x=>x.decode());
+          await card.locator('[data-open=room]').first().click();
           A(await card.getByRole('button',{name:/Synthetic entry lock/}).isVisible());
           await p.screenshot({path:path.join(shots,'v011-permitted-member.png'),animations:'disabled'});
           await p.goto(base+'/synthetic-fixture/permissions',{waitUntil:'domcontentloaded'});
@@ -35,6 +36,7 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
           await card.locator('#art').evaluate(x=>x.decode());
           const setup=p.locator('dialog-http-pending-config').getByRole('button',{name:'Confirm',exact:true});
           if(await setup.isVisible())await setup.click({timeout:4000});
+          await card.locator('[data-open=room]').first().click();
           await card.getByRole('button',{name:/Synthetic entry lock/}).click({timeout:8000});
           const dialog=p.locator('ha-more-info-dialog');
           await dialog.getByText('Synthetic entry lock',{exact:true}).first().waitFor({timeout:10000});
@@ -102,20 +104,19 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
           await importer.locator('#save').click();await importer.getByText('השינויים נשמרו ב־Home Assistant.',{exact:true}).waitFor();
           await p.goto(base+'/synthetic-fixture/imported-reader',{waitUntil:'domcontentloaded'});
           const reader=p.locator('genie-floorplan');
-          const west=reader.getByRole('button',{name:'West shutter: Open',exact:true});
-          await west.waitFor();A.equal(await reader.locator('.shutter-window').count(),2);
-          await reader.getByRole('button',{name:'East shutter: Close',exact:true}).click();
-          await west.click();
-          const w=reader.locator('#shutter-value-0'), ee=reader.locator('#shutter-value-1');
-          await w.getByText('100%',{exact:true}).waitFor();await ee.getByText('0%',{exact:true}).waitFor();
-          A.deepEqual(await reader.locator('.shutter-window').evaluateAll(a=>a.map(x=>x.style.getPropertyValue('--closure'))),['0','1']);
-          const slider=reader.getByRole('slider',{name:'West shutter: Position'});
-          await slider.focus();await slider.press('ArrowLeft');
-          await w.getByText('99%',{exact:true}).waitFor();
-          await p.screenshot({path:path.join(shots,'v012-two-native-shutters-en.png'),animations:'disabled'});
-          await reader.locator('#language').click();await p.setViewportSize({width:390,height:844});
-          A(await reader.locator('#shutter-controls').evaluate(x=>x.scrollWidth<=x.clientWidth));
-          await p.screenshot({path:path.join(shots,'v012-two-native-shutters-he-phone.png'),fullPage:true,animations:'disabled'});
+          const west=reader.getByRole('button',{name:'West shutter',exact:true}),east=reader.getByRole('button',{name:'East shutter',exact:true});
+          await west.waitFor();A.equal(await reader.locator('.gc-slat').count(),2);
+          const value=reader.locator('#gc-range-value');
+          await east.click();await value.getByText('100%',{exact:true}).waitFor();await reader.locator('#gc-close').click();await value.getByText('0%',{exact:true}).waitFor();await reader.locator('#gc-dismiss').click();
+          await west.click();await value.getByText('0%',{exact:true}).waitFor();await reader.locator('#gc-open').click();await value.getByText('100%',{exact:true}).waitFor();
+          A.deepEqual(await reader.locator('.gc-slat').evaluateAll(a=>a.map(x=>x.style.getPropertyValue('--gc-closure'))),['0','1']);
+          await reader.locator('#gc-stop').click();await value.getByText('100%',{exact:true}).waitFor();
+          const slider=reader.getByRole('slider',{name:'Open position'});
+          await slider.focus();await slider.press('ArrowLeft');await value.getByText('99%',{exact:true}).waitFor();
+          await p.screenshot({path:path.join(shots,'compact-native-shutter-en.png'),animations:'disabled'});
+          await p.setViewportSize({width:390,height:844});
+          A(await reader.locator('#gc-dialog').evaluate(x=>x.scrollWidth<=x.clientWidth));
+          await p.screenshot({path:path.join(shots,'compact-native-shutter-phone.png'),animations:'disabled'});
 
         }
       }catch(error){console.error('Fixture',role,'did not reach expected view',new URL(p.url()).pathname,await p.evaluate(()=>({loaded:document.readyState,ha:!!customElements.get('home-assistant'),genie:!!customElements.get('genie-floorplan'),initial:!!window.hassConnection})));await p.screenshot({path:path.join(shots,`phase3-ha-diagnostic-${role}.png`)});throw error;}

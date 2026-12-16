@@ -9,12 +9,13 @@ node --check dist/genie-floorplan.js
 node qa/config.cjs
 node qa/views.cjs
 node qa/domains.cjs
+node qa/compact-card.cjs
 CHROMIUM_BIN=/path/to/chrome node qa/qa.cjs
 CHROMIUM_BIN=/path/to/chrome node qa/verify.cjs
 CHROMIUM_BIN=/path/to/chrome node qa/states.cjs
 ```
 
-The scripts default to `/usr/bin/google-chrome-stable` and write screenshots to `qa-output/` (override with `GENIE_QA_SHOTS`). `verify.cjs` exercises every map control in seven viewport sizes and runs the bundled card with a local mock `hass` object. It does not contact Home Assistant. The connected cover supports position only when HA advertises it and also opens more-info. `domains.cjs` runs the production card in real Chromium against a synthetic Home Assistant frontend object, checks native entity dialog events, verifies direct light/cover/scene action arguments, and checks that late private data cannot redraw the card after a session change. Actual native dialog UI is covered separately by the loopback frontend fixture.
+The scripts default to `/usr/bin/google-chrome-stable` and write screenshots to `qa-output/` (override with `GENIE_QA_SHOTS`). `verify.cjs` exercises every map control in seven viewport sizes and runs the bundled card with a local mock `hass` object. It does not contact Home Assistant. The actual card puts room details and cover controls in on-demand panels. `compact-card.cjs` verifies four viewport widths, full-image geometry, markers at raster coordinates, a floor selector that does not block a marker, live clock/counts, explicit shade actions and capability gating. Opening a shade panel is explicitly tested as a no-op on the service log. `domains.cjs` runs the production card in real Chromium against a synthetic Home Assistant frontend object, checks native entity dialog events, verifies direct light/cover/scene action arguments, and checks that late private data cannot redraw the card after a session change. Actual native dialog UI is covered separately by the loopback frontend fixture.
 
 What the comparison validates: a map-first view, dimming and color at fixture positions, distinct unknown vs off, keyboard/accessibility basics, and device-state handling in a mock browser. It does not validate the layout of any real house, the unpublished reference images, full physically rendered lighting, live Home Assistant or every assistive technology.
 
@@ -31,3 +32,14 @@ For the native dialog test, install the additional pinned fixture dependencies w
 `node qa/editor.cjs` verifies a bilingual synthetic browser journey, including local raster upload and SVG rejection, room and light polygons, marker dragging and keyboard movement, entity bindings, preview with no HA calls, save/reload, a revision conflict, and member denial. `qa/ha_core.py` also proves real editor read/write authorization, exact stored readback, concurrent-writer rejection, validation of malformed raster data, private file mode and no leftover write files. The actual HA frontend fixture creates a new synthetic home through the editor in Chromium, reads the saved floor from the actual reader, and confirms non-administrators cannot load the editor or viewer controls. Core tests verify both map and ACL revisions and that ordinary saves preserve viewer permissions.
 
 `python scripts/check-hacs-package.py` checks the single-folder integration, HACS metadata, independent PNG icon and exact equality of the generic bundled card. The isolated core suite verifies that `/genie-floorplan/card.js` returns just those bytes and that sample home data has no static URL. The actual frontend fixture registers only that resource and exercises the reader, native lock details and local editor in HA. This is an integration-folder installation test, not a HACS catalog download or listing check.
+
+### Compact card screenshots
+
+The illustrations, device names and states in these captures are synthetic. The frosted treatment draws on the [Home Live Card Hebrew fork](https://github.com/ofershap/home-live-card), without importing its code, images or fonts.
+
+- [Desktop](screens/compact-desktop.png)
+- [Landscape tablet](screens/compact-tablet.png)
+- [Phone](screens/compact-phone.png)
+- [Phone shutter controls](screens/compact-shutter.png)
+
+Run `node qa/compact-card.cjs` against the near-edge shutter fixture. Run with `GENIE_CANONICAL_ART=1` to test and capture shutters at the illustrated windows. Both exercise the Hebrew interface at four sizes.

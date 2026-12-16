@@ -7,6 +7,10 @@ import subprocess
 import sys
 
 PINNED_RASTERS = {
+    'docs/screens/compact-desktop.png': '1453494172b0f09a344cc79721dce8c5b6fd5efef86dfc193014e231e2bae020',
+    'docs/screens/compact-phone.png': 'f4619f3837e4569e92908e73cdd99d2d1849cf3e3a44478f3f829e04b5f56c77',
+    'docs/screens/compact-shutter.png': '6e1f62c3e4ea96c69a2454946b0d402d87b5eb8db2c22f6b34088a6d9edce62f',
+    'docs/screens/compact-tablet.png': '146a9ed0f2a322f30dc8ba9f589ae94bc5445e7645f8881009a920d334de9dbb',
     'art/genie-demo-lower.png': 'b4bb05bafb99bf0628d04a2652c94c7d3b3da86c42ab960ef8fb24203f2422b7',
     'art/genie-demo-main.png': '77ada4ab9e04cd8090129a1b07bcd293dae8d7868b6d201af8e01ffb1a328962',
     'art/genie-demo-upper.png': '80be9a1ac992893d6763a364f50aa80f61c0121e494e9d16e5042c6a83f2b59e',
@@ -35,7 +39,7 @@ def unsafe(name, content):
         except Exception:return True
     if SECRET.search(content):return True
     if DATA.search(content) and name not in INLINED_FIXTURE and name!='qa/config.cjs':return True
-    return p.suffix.lower() not in {'.js','.cjs','.html','.json','.md','.py','.yaml','.yml','.txt',''}
+    return p.suffix.lower() not in {'.js','.cjs','.css','.html','.json','.md','.py','.yaml','.yml','.txt',''}
 
 if __name__=='__main__':
     paths=subprocess.check_output(['git','diff','--cached','--name-only','--diff-filter=ACMR','-z']).decode().strip('\0').split('\0')
