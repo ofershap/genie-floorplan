@@ -22,8 +22,8 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
 
         }else if(role==='member'){
           await card.locator('#art').evaluate(x=>x.decode());
-          await card.locator('[data-open=room]').first().click();
-          A(await card.getByRole('button',{name:/Synthetic entry lock/}).isVisible());
+          await card.locator('[data-open=room]').first().press('Shift+F10');
+          await card.getByRole('button',{name:/Synthetic entry lock/}).waitFor({timeout:8000});
           await p.screenshot({path:path.join(shots,'v011-permitted-member.png'),animations:'disabled'});
           await p.goto(base+'/synthetic-fixture/permissions',{waitUntil:'domcontentloaded'});
           const editor=p.locator('genie-floorplan-editor');
@@ -36,7 +36,11 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
           await card.locator('#art').evaluate(x=>x.decode());
           const setup=p.locator('dialog-http-pending-config').getByRole('button',{name:'Confirm',exact:true});
           if(await setup.isVisible())await setup.click({timeout:4000});
-          await card.locator('[data-open=room]').first().click();
+          const marker=card.locator('[data-open=room]').first();
+          for(let attempt=0;attempt<3;attempt++){
+            const r=await marker.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(560);await p.mouse.up();
+            try{await card.getByRole('button',{name:/Synthetic entry lock/}).waitFor({timeout:3000});break;}catch(e){if(attempt===2)throw e;}
+          }
           await card.getByRole('button',{name:/Synthetic entry lock/}).click({timeout:8000});
           const dialog=p.locator('ha-more-info-dialog');
           await dialog.getByText('Synthetic entry lock',{exact:true}).first().waitFor({timeout:10000});
