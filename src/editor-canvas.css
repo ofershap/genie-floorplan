@@ -30,3 +30,24 @@
 /* Native WebKit selects can paint light chrome with dark-theme text. */
 .edit.visual-editor:not(.preview-mode) select{appearance:none;-webkit-appearance:none;background-color:var(--ve-paper);padding-inline-end:25px;background-image:linear-gradient(45deg,transparent 50%,var(--ve-muted) 50%),linear-gradient(135deg,var(--ve-muted) 50%,transparent 50%);background-size:5px 5px;background-position:right 13px center,right 8px center;background-repeat:no-repeat}
 .edit.visual-editor:not(.preview-mode)[dir=rtl] select,.edit.visual-editor:not(.preview-mode) dialog[dir=rtl] select{background-position:left 8px center,left 13px center}
+/* The inventory lives in a dialog, leaving the floor image at its usual size. */
+.visual-editor #ve-dialog-inventory{width:min(555px,calc(100vw - 26px));padding-bottom:9px;overflow:hidden}
+.visual-editor .ve-inventory-content{display:grid;min-width:0;gap:8px;grid-template-rows:auto auto auto minmax(0,1fr);max-height:min(calc(80dvh - 63px),560px)}
+.visual-editor .ve-inventory-content input[type=search]{width:100%;background:var(--ve-paper)}
+.visual-editor .ve-inventory-filters{display:flex;flex-wrap:wrap;gap:4px}
+.edit.visual-editor:not(.preview-mode) .ve-inventory-filters button{font-size:12px;padding-inline:8px}
+.visual-editor .ve-inventory-label{display:flex;align-items:center;gap:7px;min-height:44px;color:var(--ve-text);font-weight:650;cursor:pointer}
+.edit.visual-editor:not(.preview-mode) .ve-inventory-label input{width:18px;height:18px;min-height:0;accent-color:var(--ve-accent)}
+.visual-editor .ve-inventory-rows{list-style:none;overflow:auto;overscroll-behavior:contain;margin:0;padding:3px;min-height:0;display:grid;align-content:start;gap:4px;border-block-start:1px solid var(--ve-line)}
+.edit.visual-editor:not(.preview-mode) .ve-inventory-row{width:100%;display:grid;grid-template-columns:23px minmax(0,1fr) auto;gap:7px;align-items:center;text-align:start;cursor:pointer;padding:7px 8px}
+.visual-editor .ve-inventory-row[aria-current=true]{border-color:var(--ve-accent);background:var(--ve-active)}
+.visual-editor .ve-inventory-icon svg{width:20px;height:20px;display:block}
+.visual-editor .ve-inventory-name{display:grid;min-width:0;font-weight:650;overflow-wrap:anywhere}.visual-editor .ve-inventory-id,.visual-editor .ve-inventory-floor{font-size:11px;color:var(--ve-muted);font-weight:500;display:block;overflow-wrap:anywhere}
+.visual-editor .ve-inventory-status{font-size:11px;max-width:115px;text-align:end;color:var(--ve-muted)}.visual-editor .ve-inventory-status.unmapped{font-weight:750;color:var(--ve-text);border:1px dashed var(--ve-muted);border-radius:5px;padding:2px 4px}.visual-editor .ve-inventory-empty{padding:10px;color:var(--ve-muted)}
+.visual-editor .ve-switch-names{position:absolute;inset:0;pointer-events:none;z-index:4}.visual-editor .ve-switch-name{position:absolute;pointer-events:none;max-width:min(145px,40%);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#20262d;color:#fff;border:1px solid #fff9;border-radius:5px;padding:2px 5px;font-size:11px;line-height:1.3;font-weight:680;box-shadow:0 1px 4px #0008}
+.edit.visual-editor:not(.preview-mode) .ve-overlay .ve-control.is-selected{z-index:4}
+@container(max-width:500px){.visual-editor .ve-inventory-status{max-width:83px}.visual-editor .ve-switch-name{font-size:10px}}
+.visual-editor .ve-switch-leaders{position:absolute;inset:0;width:100%;height:100%}
+.visual-editor .ve-inventory-id{justify-self:start;max-width:100%}
+@container(max-width:500px){.visual-editor #ve-inventory .ve-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.visual-editor .ve-inventory-name>bdi{justify-self:start;max-width:100%}

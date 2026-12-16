@@ -74,6 +74,9 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
           const sheetToggle=e.locator('#ve-sheet');if(await sheetToggle.isVisible()&&(await sheetToggle.getAttribute('aria-expanded'))!=='true')await sheetToggle.click();
           await e.getByLabel('Room name').fill('Fictional room from HA editor');await e.getByLabel('Room name').press('Tab');
           await e.locator('#ve-settings-button').click();await e.getByLabel('Room light').selectOption('light.fixture');await e.locator('#ve-close-settings').click();
+          await e.locator('#ve-inventory').click();
+          await e.locator('[data-entity="light.fixture"][data-status="placed"]').click();
+          A(await e.locator('.ve-control.is-selected').getAttribute('data-row').then(x=>x.startsWith('room:')));
           await e.locator('#save').click();
           await e.getByText('Saved to Home Assistant.',{exact:true}).waitFor({timeout:6000});
           await p.screenshot({path:path.join(shots,'phase4-isolated-ha-editor.png'),animations:'disabled'});
