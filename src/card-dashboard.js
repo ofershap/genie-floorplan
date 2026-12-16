@@ -153,6 +153,8 @@ function mountCompactGenie(root,{floors,language='en',homeName='',adapter}) {
   on(root,'input',e=>{if(e.target.id==='gc-cover-range')paintCover(e.target);if(e.target.id==='gc-light-range')$('gc-range-value').textContent=e.target.value+'%'});
   on(root,'pointerdown',e=>{if(['gc-cover-range','gc-light-range'].includes(e.target.id))drawing=true;});
   function requestPosition(range,value){if(value!==Number(range.dataset.reported))coverAction('position',value);range.value=range.dataset.reported;paintCover(range);}
+  // Range keyboard behavior varies with writing-mode and direction across engines.
+  on(root,'keydown',e=>{const range=e.target;if(range.id!=='gc-cover-range'||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;const current=Number(range.value), value={ArrowUp:current+1,ArrowRight:current+1,ArrowDown:current-1,ArrowLeft:current-1,PageUp:current+10,PageDown:current-10,Home:0,End:100}[e.key];if(value===undefined)return;e.preventDefault();requestPosition(range,Math.max(0,Math.min(100,value)));});
   const release=()=>{if(drawing){drawing=false;if(changesPending){changesPending=false;requestAnimationFrame(render);}}};
   on(window,'pointerup',()=>{const slider=$('gc-cover-range');if(pendingCoverPosition!==null&&slider)requestPosition(slider,pendingCoverPosition);pendingCoverPosition=null;release();});
   on(window,'pointercancel',()=>{const slider=$('gc-cover-range');pendingCoverPosition=null;if(drawing&&slider){slider.value=slider.dataset.reported;paintCover(slider);}release();});
