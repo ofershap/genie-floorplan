@@ -17,7 +17,8 @@
 .gc-plane{position:relative;direction:ltr;width:0;height:0;isolation:isolate}
 .gc-plane img,.gc-lights,.gc-shutters,.gc-targets,.gc-light,.gc-led{position:absolute;inset:0;width:100%;height:100%}
 .gc-plane img{object-fit:contain;display:block}.gc-lights,.gc-shutters,.gc-targets{pointer-events:none}
-.gc-light{-webkit-mask:var(--gc-mask) center / 100% 100%;mask:var(--gc-mask) center / 100% 100%;mix-blend-mode:screen}
+.gc-light{-webkit-mask:var(--gc-mask) center / 100% 100%;mask:var(--gc-mask) center / 100% 100%}.gc-light i{position:absolute;inset:0;opacity:0;pointer-events:none}.gc-light i:first-child{background:#000}.gc-light i:last-child{background:var(--gc-tint,transparent)}.gc-light[data-light-state=off] i:first-child{opacity:.50}.gc-light[data-tint=on] i:last-child{opacity:.085}.gc-marker[data-tap-light]{touch-action:pan-y;user-select:none;-webkit-touch-callout:none}.gc-marker[data-tap-light][aria-disabled=true]{cursor:default}
+@media(prefers-reduced-motion:no-preference){.gc-light i{transition:opacity 350ms ease}}
 .gc-led{overflow:visible}.gc-led path{fill:none;stroke-width:1.3;filter:drop-shadow(0 0 2px #fff7)}
 .gc-slat{position:absolute;left:var(--gx);top:var(--gy);border:1px solid #c7e9ed91;border-radius:2px;overflow:hidden;background:#afe0e81a}
 .gc-slat::after{content:'';display:block;height:100%;transform:scaleY(var(--gc-closure));transform-origin:top;background:repeating-linear-gradient(#272c30 0 3px,#819192 3px 4px)}

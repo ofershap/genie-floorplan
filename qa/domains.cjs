@@ -32,7 +32,7 @@ for(const [i,d] of domains.entries())states[d+'.fixture']={state:['heat','paused
   const c=p.locator('genie-floorplan'), l=s=>c.locator(s);
   await l('#art').evaluate(x=>x.decode());
   A.deepEqual(await p.evaluate(()=>check.loads),[{type:'genie_floorplan/get_home',home_id:'synthetic-example'}]);
-  const room=()=>l('[data-open=room][data-key="0"]').click();
+  const room=()=>l('[data-open=room][data-key="0"]').press('Shift+F10');
   const hide=()=>l('#gc-dismiss').click();
   await room();A.equal(await l('#gc-range-value').innerText(),'50%');
   if(language==='he'){A((await l('[data-device="4"]').innerText()).replace(/\s+/g,' ').includes('Door lock נעול'));A((await l('[data-device="2"]').innerText()).replace(/\s+/g,' ').includes('Cleaning robot בתחנת העגינה'));}
