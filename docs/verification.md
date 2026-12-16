@@ -49,3 +49,11 @@ Run `node qa/compact-card.cjs` against the near-edge shutter fixture. Run with `
 The shutter detail uses open/stop/close icons and a window graphic. Moving the handle upward reveals the glass; the position is the percentage open. Position is previewed locally during a drag and sent once on release. Opening the dialog sends nothing. An entity without a reported percentage does not get a made-up reading.
 
 Fictional home screenshots: [desktop](screens/shutter-desktop.png), [tablet](screens/shutter-tablet.png), [phone](screens/shutter-phone.png). For interaction precedents, see [Home Assistant cover controls](https://contributors.home-assistant.io/design/more-info/cover/), [Tiledash's window covering widget](https://tiledash.app/docs/widgets/cover-position), and [Sebastian Metel's draggable blind design](https://dribbble.com/shots/4269102-Blinds-2). All graphics in this card are original.
+
+### Natural light and press behavior
+
+In the Home Assistant dashboard, a short press on a light or light-linked switch toggles it. A deliberate hold opens options when the room has dimming, RGB controls or bound device details. The keyboard actions are Enter or Space to toggle, and Shift+F10 or Alt+Enter for options. Holding a switch with no options does nothing. Covers and climate keep their menus.
+
+The source image is the lit baseline. An off area is shaded through its existing mask; an on area shows the original pixels. Only a live RGB light with a reported color gets a slight matching tint. State transitions take 350 ms unless reduced motion is requested. On bulbs keep the yellow marker. The transparent outer stage inherits the Home Assistant theme; any solid margins baked into the source image remain intact.
+
+`qa/natural-light.cjs` exercises adjacent rooms swapping states, exact service counts, canceled gestures, touch, keyboard and mode checks across screen sizes. The fictional image and masks are the same throughout the comparisons.
