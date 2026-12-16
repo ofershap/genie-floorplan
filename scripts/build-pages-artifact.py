@@ -9,7 +9,7 @@ import sys
 if len(sys.argv)!=2:
     raise SystemExit('Use: python scripts/build-pages-artifact.py /path/to/new-output')
 root=Path(__file__).resolve().parents[1]
-source=root/'handoff/current-preview.html'
+source=root/'handoff/wall-tablet-preview.html'
 output=Path(sys.argv[1]).resolve()
 if output==root or root in output.parents or output.exists():
     raise SystemExit('Choose a new output directory outside the repository')

@@ -50,3 +50,16 @@ function parseScene(scene, assets) {
   if(scene.coverFloor!=null&&!floorIds.has(scene.coverFloor))fail();
   return {floors,coverFloor:scene.coverFloor??null};
 }
+
+// Shared natural-light compositor for the Home Assistant card and editor preview.
+function genieMask(id,asset){
+  const n=document.createElement('span');n.className='gc-light';n.dataset.roomMask=id;
+  n.style.setProperty('--gc-mask',`url(${asset})`);n.append(document.createElement('i'),document.createElement('i'));return n;
+}
+function geniePaintMask(n,state,rgb){
+  n.dataset.lightState=state;
+  const tint=state==='on'&&Array.isArray(rgb)&&rgb.length===3&&rgb.every(Number.isFinite);
+  n.dataset.tint=tint?'on':'off';
+  if(tint)n.style.setProperty('--gc-tint',`rgb(${rgb.map(x=>Math.max(0,Math.min(255,Math.round(x)))).join(' ')})`);
+  else n.style.removeProperty('--gc-tint');
+}

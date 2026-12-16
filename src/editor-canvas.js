@@ -171,7 +171,7 @@ const visualEditorMethods={
  vePaint(){
   const root=this.shadowRoot,o=root.querySelector('.ve-overlay');if(!o)return;
   const selected=this.veSelected(), existing=new Map([...o.querySelectorAll('.ve-grab')].map(n=>[n.dataset.handle,n]));
-  const shapes=root.querySelector('.ve-links'), paint=root.querySelector('.ve-paint'), c=VE_COPY[this.lang], rect=o.getBoundingClientRect();shapes.replaceChildren();paint.replaceChildren();
+  const shapes=root.querySelector('.ve-links'), paint=root.querySelector('.ve-paint'), c=VE_COPY[this.lang], rect=o.getBoundingClientRect();shapes.replaceChildren();for(const el of [...paint.children])if(!el.dataset.roomMask)el.remove();
   const connect=(a,b,style)=>{shapes.append(editSVG('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:style.color,'stroke-width':style.width??2,'stroke-dasharray':style.dash??'none','stroke-linecap':'round','vector-effect':'non-scaling-stroke'}));};
   const node=(row,kind,p,icon,cls,label)=>{
    const key=row.key+':'+kind;let n=existing.get(key);existing.delete(key);
@@ -179,7 +179,7 @@ const visualEditorMethods={
    if(n.dataset.icon!==icon){n.innerHTML=icon?genieCardIcon(icon):'';n.dataset.icon=icon;}
    n.className='ve-grab '+cls+(row.key===this.veSelection?' is-selected':'');n.setAttribute('aria-label',label);n.title=label;vePoint(p,n);return n;
   };
-  const rows=this.veList();
+  const rows=this.veList(), maskNodes=new Map([...paint.querySelectorAll('[data-room-mask]')].map(n=>[n.dataset.roomMask,n]));
   for(const row of rows){
    const ctrl=this.veControl(row), sel=row.key===this.veSelection, val=this.vePreviewState(row), kind=this.veKind(row);
    if(row.group==='shade'){
@@ -193,14 +193,27 @@ const visualEditorMethods={
    }else{
     const ef=this.veEffect(row);
     if(sel&&['light','fan'].includes(kind)){connect(ctrl,ef,{color:'#fff',dash:'3 4'});const near=Math.hypot((ef[0]-ctrl[0])*rect.width/100,(ef[1]-ctrl[1])*rect.height/100)<36;const handle=node(row,'effect',ef,'','ve-effect'+(near?' same-spot':''),c.effect);handle.style.setProperty('--ve-ex',ef[0]>82?'-23px':'23px');handle.style.setProperty('--ve-ey',ef[1]>82?'-23px':'23px');}
-    if(this.veSimulation&&val&&['light','fan'].includes(kind)){
-     const p=editDOM('span',{className:kind==='fan'?'gc-fan-effect':'gc-point-glow'});vePoint(ef,p);if(kind==='fan')p.innerHTML=genieCardIcon('fan');paint.append(p);
+    const mask=row.group==='room'&&this.draft.assets[row.item.maskAsset];
+    if(this.veSimulation&&kind==='light'&&mask&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(mask)){
+     let n=maskNodes.get(row.item.id);maskNodes.delete(row.item.id);
+     if(!n){n=genieMask(row.item.id,mask);paint.prepend(n);}else n.style.setProperty('--gc-mask',`url(${mask})`);
+     const entity=this.veBinding(row),liveState=veBound(this,entity), a=liveState?.attributes, simulated=this.veSimStates.has(row.key), known=simulated||['on','off'].includes(liveState?.state);
+     const tint=entityDomain(entity)==='light'&&a?.supported_color_modes?.some?.(m=>HA_RGB.includes(m))?a.rgb_color:null;
+     geniePaintMask(n,known?(val?'on':'off'):'unknown',tint);
+    }
+    if(this.veSimulation&&val&&kind==='fan'){
+     const p=editDOM('span',{className:'gc-fan-effect'});vePoint(ef,p);p.innerHTML=genieCardIcon('fan');paint.append(p);
     }
    }
-   node(row,'control',ctrl,this.veIcon(row),'ve-control',this.veName(row));
+   const control=node(row,'control',ctrl,this.veIcon(row),'ve-control',this.veName(row));
+   if(this.veSimulation&&kind==='light'){
+    const bound=this.veBinding(row), reported=veBound(this,bound)?.state;
+    control.dataset.simLight=this.veSimStates.has(row.key)||['on','off'].includes(reported)?(val?'on':'off'):'unknown';
+   }else delete control.dataset.simLight;
   }
   if(this.veEndpoints.length){const [x,y]=this.veEndpoints[0];shapes.append(editSVG('circle',{cx:x,cy:y,r:.8,fill:'var(--ve-accent)',stroke:'#fff','vector-effect':'non-scaling-stroke'}));}
   if(['place','ends','relocate'].includes(this.veMode)&&this.veCursorVisible){const [x,y]=this.veCursor;shapes.append(editSVG('circle',{cx:x,cy:y,r:1.1,fill:'none',stroke:'#fff','stroke-width':2,'vector-effect':'non-scaling-stroke'}));}
+  for(const n of maskNodes.values())n.remove();
   for(const n of existing.values())n.remove();this.vePaintSwitchNames(o,rows);
  },
  veInspector(){

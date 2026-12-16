@@ -21,18 +21,20 @@ const GENIE_CARD_ICONS = {
   coverDown:'<path d="M12 5v14m-6-6 6 6 6-6"/>',
   close:'<path d="m6 6 12 12M18 6 6 18"/>',
   scene:'<path d="m13 2-8 12h6l-1 8 9-12h-6l1-8Z"/>',
+  expand:'<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>',
+  shrink:'<path d="M3 9h6V3m12 6h-6V3M9 21v-6H3m12 6v-6h6"/>',
   floor:'<path d="m3 8 9-5 9 5-9 5-9-5zm0 5 9 5 9-5M3 18l9 5 9-5"/>',
 };
 const genieCardIcon = key => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GENIE_CARD_ICONS[key]}</svg>`;
 const genieCardEsc = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const genieCardLayout = `<main class="gc" aria-label="Genie Floorplan">
-  <header class="gc-top"><div class="gc-identity"><strong id="gc-home"></strong><span id="gc-greeting"></span><span id="gc-day"></span><time id="gc-time"></time></div><div id="gc-live" class="gc-live"></div><div id="gc-categories" class="gc-categories"></div><button type="button" class="gc-more" id="gc-more" data-open="menu" aria-haspopup="dialog">${genieCardIcon('more')}</button></header>
+  <header class="gc-top"><div class="gc-identity"><strong id="gc-home"></strong><span id="gc-greeting"></span><span id="gc-day"></span><time id="gc-time"></time></div><div id="gc-live" class="gc-live"></div><div id="gc-categories" class="gc-categories"></div><button type="button" class="gc-more" id="gc-fullscreen" hidden></button><button type="button" class="gc-more" id="gc-more" data-open="menu" aria-haspopup="dialog">${genieCardIcon('more')}</button></header>
   <section id="gc-stage" class="gc-stage"><div id="gc-plane" class="gc-plane"><img id="art" alt=""><div class="gc-lights" id="gc-lights" aria-hidden="true"></div><div class="gc-lights" id="gc-effects" aria-hidden="true"></div><div class="gc-shutters" id="gc-shutters" aria-hidden="true"></div><div class="gc-targets" id="gc-targets"></div></div><nav id="gc-floors" class="gc-floors"></nav></section>
   <footer class="gc-bottom" id="gc-bottom" hidden></footer>
   <dialog class="gc-dialog" id="gc-dialog" aria-labelledby="gc-dialog-label"><div class="gc-panel"><header><h2 id="gc-dialog-label"></h2><button type="button" id="gc-dismiss" data-dismiss>${genieCardIcon('close')}</button></header><div id="gc-panel-content"></div></div></dialog>
-  <p id="gc-status" class="gc-status" role="status"></p></main>`;
+  <p id="gc-status" class="gc-status" role="status"></p></main><dialog id="gc-viewport" aria-label="Genie Floorplan"></dialog>`;
 
-function mountCompactGenie(root,{floors,language='en',homeName='',adapter}) {
+function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,adapter}) {
   const $=id=>root.getElementById(id), esc=genieCardEsc, icon=genieCardIcon;
   const c=GENIE_CARD_COPY[language]||GENIE_CARD_COPY.en, locale=language==='he'?'he-IL':'en-GB';
   const shell=$('gc-home').closest('main'), stage=$('gc-stage'), plane=$('gc-plane'), art=$('art'), dialog=$('gc-dialog');
@@ -45,21 +47,31 @@ function mountCompactGenie(root,{floors,language='en',homeName='',adapter}) {
   const active=(entry)=>entry?.ready && (entry.position!==null ? entry.position>0 : entry.state==='open');
   const clock=()=>{const now=new Date(),h=now.getHours();$('gc-greeting').textContent=h>=5&&h<12?c.morning:h>=12&&h<17?c.afternoon:h>=17&&h<22?c.evening:c.night;$('gc-day').textContent=new Intl.DateTimeFormat(locale,{weekday:'short'}).format(now);$('gc-time').textContent=new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',hour12:false}).format(now);$('gc-time').dateTime=now.toISOString()};
   const timer=setInterval(clock,1000);clock();
+  let display;
   function fit(){
     const ratio=art.naturalWidth/art.naturalHeight;
     if(!ratio||!Number.isFinite(ratio))return;
     shell.style.setProperty('--gc-image-ratio',String(ratio));
-    const rect=stage.getBoundingClientRect(), w=Math.min(rect.width,rect.height*ratio);
-    plane.style.width=`${w}px`;plane.style.height=`${w/ratio}px`;
-    const rail=$('gc-floors');const railX=(rect.width-w)/2+Math.min(8,w/45);rail.style.left=`${railX}px`;rail.classList.remove('gc-compact-rail');const railWidth=rail.offsetWidth, railHeight=rail.offsetHeight;
-    const offsetX=(rect.width-w)/2, offsetY=(rect.height-w/ratio)/2;
+    const rect=stage.getBoundingClientRect(), overlay=shell.hasAttribute('data-gc-wall')||Boolean(shell.dataset.gcView);
     const f=current(), candidates=[...f.rooms.map(r=>[r.x,r.y]),...placed().map(genieShutterControl),...f.placements.map(p=>[p.x,p.y])];
-    const bands=[(rect.height-railHeight)/2,6,rect.height-railHeight-6];
-    const fits=y=>y>=0&&candidates.every(([x,o])=>offsetX+x/100*w>railX+railWidth+22||offsetY+o/100*w/ratio+23<y||offsetY+o/100*w/ratio-23>y+railHeight);
+    const topHeight=overlay?shell.querySelector('.gc-top').offsetHeight:0, bottomHeight=overlay?$('gc-bottom').offsetHeight:0;
+    const rawHeight=Math.min(rect.width/ratio,rect.height), rawY=(rect.height-rawHeight)/2;
+    // Edge pins must not disappear under the bars. Reserve only the relevant band,
+    // and keep that space when the bars fade, so the target never moves on a wake tap.
+    const nearTop=topHeight>0&&candidates.some(([,y])=>rawY+y/100*rawHeight-22<topHeight);
+    const nearBottom=bottomHeight>0&&candidates.some(([,y])=>rawY+y/100*rawHeight+22>rect.height-bottomHeight);
+    const topInset=nearTop?topHeight+22:0,bottomInset=nearBottom?bottomHeight+22:0;
+    const w=Math.min(rect.width,Math.max(0,rect.height-topInset-bottomInset)*ratio), shift=(topInset-bottomInset)/2;
+    plane.style.width=`${w}px`;plane.style.height=`${w/ratio}px`;plane.style.transform=shift?`translateY(${shift}px)`:'';
+    const rail=$('gc-floors');if(rail.hidden)return;const railX=(rect.width-w)/2+Math.min(8,w/45);rail.style.left=`${railX}px`;rail.classList.remove('gc-compact-rail');const railWidth=rail.offsetWidth, railHeight=rail.offsetHeight;
+    const offsetX=(rect.width-w)/2, offsetY=(rect.height-w/ratio)/2+shift;
+    const minY=topHeight+6, bottomPad=bottomHeight+6;
+    const bands=[(rect.height-railHeight)/2,minY,rect.height-railHeight-bottomPad];
+    const fits=y=>y>=(overlay?minY:0)&&(!overlay||y+railHeight<=rect.height-bottomPad)&&candidates.every(([x,o])=>offsetX+x/100*w>railX+railWidth+22||offsetY+o/100*w/ratio+23<y||offsetY+o/100*w/ratio-23>y+railHeight);
     const safe=bands.find(fits);
     rail.classList.toggle('gc-compact-rail',safe===undefined);
-    const collapsed=rail.offsetHeight, small=[6,rect.height-collapsed-6,(rect.height-collapsed)/2].find(y=>y>=0&&candidates.every(([x,o])=>offsetX+x/100*w>railX+rail.offsetWidth+22||offsetY+o/100*w/ratio+23<y||offsetY+o/100*w/ratio-23>y+collapsed));
-    rail.style.top=`${safe??small??6}px`;
+    const collapsed=rail.offsetHeight, small=[minY,rect.height-collapsed-bottomPad,(rect.height-collapsed)/2].find(y=>y>=(overlay?minY:0)&&(!overlay||y+collapsed<=rect.height-bottomPad)&&candidates.every(([x,o])=>offsetX+x/100*w>railX+rail.offsetWidth+22||offsetY+o/100*w/ratio+23<y||offsetY+o/100*w/ratio-23>y+collapsed));
+    rail.style.top=`${safe??small??minY}px`;
   }
   const observer=new ResizeObserver(fit);observer.observe(stage);on(art,'load',fit);
   function counts(){
@@ -79,32 +91,29 @@ function mountCompactGenie(root,{floors,language='en',homeName='',adapter}) {
   const categoryButtons=()=>categories().map(k=>button(c[k],`class="gc-choice" data-category="${k}" aria-pressed="${category===k}"`,esc(c[k]))).join('');
   const point=(x,y)=>`--gx:${x}%;--gy:${y}%`;
   const fanEffect=(x,y)=>`<span class="gc-fan-effect" style="${point(x,y)}">${icon('fan')}</span>`;
-  function placementEffect(p){const s=state.placements?.[p.id];if(!state.online||!s?.available||!s.on)return '';if(s.kind==='fan')return fanEffect(...p.effect);if(s.kind==='light')return `<span class="gc-point-glow" style="${point(...p.effect)}"></span>`;return '';}
+  function placementEffect(p){const s=state.placements?.[p.id];if(!state.online||!s?.available||!s.on)return '';if(s.kind==='fan')return fanEffect(...p.effect);return '';}
   const marker=(name,kind,pos,open,key,visual='',extra='')=>button(name,`class="gc-marker ${visual}" style="${pos}" data-open="${open}" data-key="${key}" aria-label="${esc(name)}" ${extra||`aria-haspopup="dialog" title="${esc(name)}"`}`,icon(kind));
   const nameHint=name=>`${name}: ${c.holdHelp}`;
   const advanced=s=>Boolean(s&&(s.dimmer||s.rgb||s.devices?.length));
   function renderRoomLights(f){
     const layer=$('gc-lights');
-    if(overlayFloor!==f.id){overlayFloor=f.id;layer.replaceChildren(...f.rooms.map(r=>{const n=document.createElement('span');n.className='gc-light';n.dataset.roomMask=r.id;n.style.setProperty('--gc-mask',`url(${r.mask})`);n.append(document.createElement('i'),document.createElement('i'));return n;}));}
-    [...layer.children].forEach((n,i)=>{const s=state.rooms?.[f.rooms[i].id];const known=state.online&&s?.available&&s.kind!=='fan';
-      const rgb=known&&s.on&&s.rgb?s.actualRgb:null;
-      n.dataset.lightState=!known?'unknown':s.on?'on':'off';
-      if(rgb){n.style.setProperty('--gc-tint',`rgb(${rgb.join(' ')})`);n.dataset.tint='on';}else{n.dataset.tint='off';n.style.removeProperty('--gc-tint');}
-    });
+    if(overlayFloor!==f.id){overlayFloor=f.id;layer.replaceChildren(...f.rooms.map(r=>genieMask(r.id,r.mask)));}
+    [...layer.children].forEach((n,i)=>{const s=state.rooms?.[f.rooms[i].id];const known=state.online&&s?.available&&s.kind!=='fan';geniePaintMask(n,known?(s.on?'on':'off'):'unknown',s?.rgb?s.actualRgb:null);});
   }
   function coverText(x){if(!state.online||!x?.ready)return c.absent;const s=c.states[x.state]||c.unknown;return x.position===null?s:`${s} · ${x.position}%`}
   function open(next,source){
     const first=!dialog.open;if(first)opener=source;
-    panel=next;renderPanel();if(first)dialog.showModal();$('gc-dismiss').focus({preventScroll:true});
+    panel=next;renderPanel();if(first)dialog.showModal();display.wake();$('gc-dismiss').focus({preventScroll:true});
   }
   function renderPanel(){
     if(!panel)return;
     const previous=root.activeElement?.id, content=$('gc-panel-content');let heading='', html='';
-    if(panel.kind==='floors'){
+    if(panel.kind==='display'){heading=display.copy.title;html=display.settings();}
+    else if(panel.kind==='floors'){
       heading=c.floor;html=`<div class="gc-rows">${floors.map((f,i)=>button(itemName(f,'label'),`data-floor="${i}" aria-current="${i===floor?'true':'false'}"`)).join('')}</div>`;
     }else if(panel.kind==='menu'){
       const groups=loose();heading=c.tools;
-      html=`<p class="gc-menu-clock">${esc($('gc-greeting').textContent)} · ${esc($('gc-day').textContent)} · <bdi>${esc($('gc-time').textContent)}</bdi></p><div class="gc-menu-categories">${categoryButtons()}</div><h3>${c.rooms}</h3><div class="gc-rows">${current().rooms.map((r,i)=>button(itemName(r,'name'),`data-open="room" data-key="${i}"`)).join('')}</div>${groups.length?`<h3>${c.loose}</h3><div class="gc-rows">${groups.map((x,i)=>button(x.name,`data-open="loose" data-key="${i}"`,`${esc(x.name)} <bdi>${esc(coverText(x))}</bdi>`)).join('')}</div>`:''}`;
+      html=`<div class="gc-rows"><button type="button" id="gc-display-settings">${display.copy.title}</button>${floors.length>1?button(c.floor,'data-open="floors"'):''}</div><p class="gc-menu-clock">${esc($('gc-greeting').textContent)} · ${esc($('gc-day').textContent)} · <bdi>${esc($('gc-time').textContent)}</bdi></p><div class="gc-menu-categories">${categoryButtons()}</div><h3>${c.rooms}</h3><div class="gc-rows">${current().rooms.map((r,i)=>button(itemName(r,'name'),`data-open="room" data-key="${i}"`)).join('')}</div>${groups.length?`<h3>${c.loose}</h3><div class="gc-rows">${groups.map((x,i)=>button(x.name,`data-open="loose" data-key="${i}"`,`${esc(x.name)} <bdi>${esc(coverText(x))}</bdi>`)).join('')}</div>`:''}`;
     } else if(panel.kind==='cover'||panel.kind==='loose'){
       const s=placed()[panel.index], looseCover=panel.kind==='loose';
       const x=looseCover?loose()[panel.index]:s&&state.shutters?.[s.id];
@@ -142,7 +151,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',adapter}) {
     $('gc-targets').innerHTML=category==='lights'?f.rooms.map((r,i)=>{const x=state.rooms?.[r.id];return x?.configured?marker(itemName(r,'name'),r.icon||(x.kind==='fan'?'fan':'light'),point(r.x,r.y),'room',i,state.online&&x.available?(x.on?(x.kind==='fan'?'is-open':'is-on'):''):'is-unavailable',`data-tap-light aria-pressed="${state.online&&x.available&&x.on===true}" aria-disabled="${!state.online||!x.available}" title="${esc(advanced(x)?nameHint(itemName(r,'name')):itemName(r,'name'))}" ${advanced(x)?'aria-haspopup="dialog" aria-keyshortcuts="Shift+F10 Alt+Enter"':''}`):''}).join('')+placed().map((s,i)=>{const x=state.shutters[s.id];return marker(itemName(s,'name'),s.icon||'shade',point(...genieShutterControl(s)),'cover',i,active(x)&&state.online?'is-open':!state.online||!x.ready?'is-unavailable':'')}).join('')+f.placements.map((p,i)=>{const x=state.placements?.[p.id];if(!x)return '';return button(p.name,`class="gc-marker ${!state.online||!x.available?'is-unavailable':x.on&&x.kind==='light'?'is-on':x.on?'is-open':''}" data-placement="${i}" ${['light','switch','fan'].includes(x.domain)?`data-tap-light aria-pressed="${x.on===true}" ${x.advanced?'aria-haspopup="dialog" aria-keyshortcuts="Shift+F10 Alt+Enter"':''}`:''} style="${point(p.x,p.y)}" aria-label="${esc(p.name)}" title="${esc(x.advanced?nameHint(p.name):p.name)}" ${state.online&&x.available?'':'disabled'}`,icon(p.icon));}).join(''):f.rooms.map((r,i)=>{const matches=state.rooms?.[r.id]?.devices.filter(d=>d.domain===(category==='climate'?'climate':'media_player'))||[];return matches.length?marker(itemName(r,'name'),category,point(r.x,r.y),category,i,matches.every(x=>!x.available)||!state.online?'is-unavailable':''):''}).join('');
     const footer=$('gc-bottom'), scenes=state.scenes?.[f.id]||[];footer.hidden=!scenes.length;footer.ariaLabel=c.scenes;
     footer.innerHTML=scenes.map((s,i)=>button(s.name,`data-scene="${i}" ${s.available&&state.online?'':'disabled'}`,icon('scene')+esc(s.name))).join('');
-    if(dialog.open)renderPanel();fit();
+    if(dialog.open&&panel?.kind!=='display')renderPanel();fit();
     if(!dialog.open){
       if(focused.floor!==undefined)$('gc-floors').querySelector($('gc-floors').classList.contains('gc-compact-rail')?'.gc-rail-menu':`[data-floor="${focused.floor}"]`)?.focus({preventScroll:true});
       else if(focused.open&&focused.key!==undefined)$('gc-targets').querySelector(`[data-open="${focused.open}"][data-key="${focused.key}"]`)?.focus({preventScroll:true});
@@ -199,6 +208,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',adapter}) {
   on(root,'change',e=>{const value=+e.target.value;if(e.target.id==='gc-cover-range'){if(drawing)pendingCoverPosition=value;else requestPosition(e.target,value);}if(e.target.id==='gc-light-range'){const r=current().rooms[panel?.index];if(r)action(()=>adapter.light(r,'brightness',value));}});
   on(dialog,'click',e=>{if(e.target===dialog&&!(e.detail>0&&lightClick?.long&&performance.now()-lightClick.t<100))dialog.close();});
   on(dialog,'close',()=>{if(dialog.open)return;panel=null;const source=opener;opener=null;(source?.isConnected?source:source?.dataset.open&&$('gc-targets').querySelector(`[data-open="${source.dataset.open}"][data-key="${source.dataset.key}"]`)||$('gc-more'))?.focus({preventScroll:true});});
+  display=mountGenieDisplay(root,{shell,dialog,language,scope:displayScope,on,fit,icon,openSettings:b=>open({kind:'display'},b),activity:()=>drawing||Boolean(pressedLight)});
   render();
-  return {update(next){const key=JSON.stringify([next.rooms,next.unplaced,next.shutters,next.placements,next.scenes,next.online]);if(key===snapshotKey&&!next.force)return;snapshotKey=key;state=next;if(drawing||pressedLight)changesPending=true;else render();},dispose(){clearInterval(timer);clearTimeout(noticeTimer);observer.disconnect();controls.abort();}};
+  return {closeFullscreen:()=>display.closeFullscreen(),update(next){const key=JSON.stringify([next.rooms,next.unplaced,next.shutters,next.placements,next.scenes,next.online]);if(key===snapshotKey&&!next.force)return;snapshotKey=key;state=next;if(drawing||pressedLight)changesPending=true;else render();},dispose(){clearInterval(timer);clearTimeout(noticeTimer);observer.disconnect();controls.abort();display.dispose();}};
 }
