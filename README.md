@@ -1,8 +1,8 @@
 # Genie Floorplan
 
-[עברית](README.he.md) · [Live demo](https://ofershap.github.io/genie-floorplan/) · [Set up in Home Assistant](docs/ha-local.md) · [HACS notes](docs/hacs-install.md)
+[עברית](README.he.md) · [Live demo](https://ofershap.github.io/genie-floorplan/) · [Set up in Home Assistant](docs/ha-local.md) · [HACS notes](docs/hacs-install.md) · [Wall tablet setup](docs/wall-tablet.md)
 
-**Turn your Home Assistant into an interactive 3D-style home dashboard with an AI agent.** Start with a floor plan and room photos. The agent helps build the map, and Genie runs it locally. Rooms glow where the lights are, placed shutters move with Home Assistant, and floors share one dashboard. The editor and reader work in English and Hebrew.
+**Turn your Home Assistant into an interactive 3D-style home dashboard with an AI agent.** Start with a floor plan and room photos. The agent helps build the map, and Genie runs it locally. Unlit rooms dim against the original artwork, placed shutters move with Home Assistant, and floors share one dashboard. The editor and reader work in English and Hebrew.
 
 [![Build your home with AI](https://img.shields.io/badge/Build%20your%20home%20with%20AI-Setup%20guide-137C73?style=for-the-badge)](AI-SETUP.md)
 
@@ -19,7 +19,7 @@
 
 ## Try the demo
 
-Open the [live demo](https://ofershap.github.io/genie-floorplan/) or download [the standalone demo](handoff/current-preview.html). The house is fictional. Change floors, switch lights, adjust brightness and color, and try floor scenes without installing Home Assistant. Nothing is saved or sent from the browser, and the controls cannot operate real devices.
+Open the [live demo](https://ofershap.github.io/genie-floorplan/) or download [the standalone demo](handoff/wall-tablet-preview.html). The house is fictional. Change floors, switch lights, adjust brightness and color, and try floor scenes without installing Home Assistant. Try Full screen or Wall tablet mode from the display settings. Only display preferences are saved in this browser. No data leaves the demo, and controls cannot operate real devices.
 
 ![Short recording of changing floors and lighting in the offline example](docs/screens/release-walkthrough.gif)
 
@@ -27,6 +27,7 @@ Open the [live demo](https://ofershap.github.io/genie-floorplan/) or download [t
 
 - **The house is the interface.** Touch the room on the plan instead of hunting for an entity name in a list.
 - **Lighting has a place.** Room-shaped masks light the area around each fixture, so the map shows what changed without reading a row of states.
+- **Wall tablet mode.** Keep the full map in view, hide the toolbars between taps, and use the floating floor selector. [Set it up](docs/wall-tablet.md).
 - **Floors stay together.** A numbered rail moves between entry, upper and lower floors while the same controls stay in reach.
 - **The editor is visual.** Upload floor art, trace rooms and light areas, place markers, bind Home Assistant entities, preview, then save locally.
 - **Real Home Assistant control.** The reader controls lights, covers and floor scenes directly. Climate, media, vacuums, cameras and locks open Home Assistant's native controls.

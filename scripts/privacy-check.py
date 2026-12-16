@@ -21,7 +21,7 @@ PINNED_RASTERS = {
     'docs/screens/release-walkthrough.gif': 'bb1e5836f491f9705bc3470d7fac2a79d62436d54485c420d78a3ad617407cc6',
     'custom_components/genie_floorplan/brand/icon.png': 'db613971d907787e7b91daec22863db0bb15c1637ec3a19553e6b1d0ba0336ec',
 }
-INLINED_FIXTURE = {'dist/genie-floorplan-demo.js', 'handoff/current-preview.html'}
+INLINED_FIXTURE = {'dist/genie-floorplan-demo.js', 'handoff/current-preview.html','handoff/wall-tablet-preview.html'}
 MEDIA = {'.png','.jpg','.jpeg','.webp','.gif','.svg','.tif','.tiff','.heic','.avif','.mp4','.mov','.pdf','.skp','.dwg','.dxf','.zip','.7z'}
 BLOCKED_DIRS = {'private','exports','node_modules','qa-output'}
 SECRET = re.compile(rb'gh[pousr]_[A-Za-z0-9]{24,}|github_pat_[A-Za-z0-9_]{44,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----')

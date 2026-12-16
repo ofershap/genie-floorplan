@@ -1,0 +1,30 @@
+const {chromium}=require('playwright-core'),A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),shots=process.env.GENIE_QA_SHOTS||path.join(root,'qa-output');fs.mkdirSync(shots,{recursive:true});
+const f=JSON.parse(fs.readFileSync(path.join(root,'dist/genie-floorplan-demo.js'),'utf8').split('\n')[0].slice(14,-1));
+f.bindings={lights:{lounge:'light.fixture_lounge',kitchen:'light.fixture_kitchen',dining:'light.fixture_dining'}};
+(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||'/usr/bin/google-chrome-stable',args:['--no-sandbox','--disable-background-networking']});
+ try{const p=await b.newPage({viewport:{width:1180,height:820},offline:true});
+ await p.setContent('<style>body{margin:0;--primary-text-color:#f2f3f5;--secondary-text-color:#b9c6cc;--card-background-color:#262c30;--divider-color:#5b686e;--primary-color:#8bc5ff;background:#22272c}</style><genie-floorplan></genie-floorplan><genie-floorplan-editor style="display:none"></genie-floorplan-editor>');
+ await p.addScriptTag({path:path.join(root,'dist/genie-floorplan.js')});
+ await p.evaluate(f=>{const reader=document.querySelector('genie-floorplan'),editor=document.querySelector('genie-floorplan-editor');window.calls=[];
+  const states={'light.fixture_lounge':{state:'on',attributes:{supported_color_modes:['brightness']}},'light.fixture_kitchen':{state:'off',attributes:{supported_color_modes:['brightness']}},'light.fixture_dining':{state:'on',attributes:{supported_color_modes:['rgb'],rgb_color:[36,75,211]}}};
+  const h={user:{id:'synthetic',is_admin:true},language:'en',connection:{},connected:true,states,callWS:async m=>m.type.endsWith('get_editable')?{home:f,revision:'fixture'}:f,callService:(...a)=>calls.push(a)};
+  reader.setConfig({home:'synthetic'});reader.hass=h;editor.setConfig({home:'synthetic'});editor.hass=h;
+ },f);
+ const reader=p.locator('genie-floorplan'), editor=p.locator('genie-floorplan-editor');
+ await reader.locator('#art').evaluate(e=>e.decode());
+ const states=loc=>loc.evaluate(e=>Object.fromEntries([...e.shadowRoot.querySelectorAll('[data-room-mask]')].map(m=>[m.dataset.roomMask,[m.dataset.lightState,m.dataset.tint,m.style.getPropertyValue('--gc-tint'),...Array.from(m.children,c=>getComputedStyle(c).opacity),getComputedStyle(m.firstChild).transitionDuration]])));
+ await p.waitForFunction(()=>{const e=document.querySelector('genie-floorplan').shadowRoot.querySelector('[data-room-mask=kitchen] i');return getComputedStyle(e).opacity==='0.5';});const expected=await states(reader);
+ await p.screenshot({path:path.join(shots,'parity-dashboard.png')});
+ await p.evaluate(()=>{document.querySelector('genie-floorplan').style.display='none';document.querySelector('genie-floorplan-editor').style.display='block';scrollTo(0,0);});
+ await editor.locator('.ve-plane img').evaluate(i=>i.decode());await editor.locator('#ve-sim').click();
+ await p.waitForFunction(()=>{const e=document.querySelector('genie-floorplan-editor').shadowRoot.querySelector('[data-room-mask=kitchen] i');return getComputedStyle(e).opacity==='0.5';});
+ A.deepEqual(await states(editor),expected);A.deepEqual(expected.lounge,['on','off','','0','0','0.35s']);A.deepEqual(expected.kitchen,['off','off','','0.5','0','0.35s']);A.equal(expected.dining[2],'rgb(36 75 211)');
+ await p.screenshot({path:path.join(shots,'parity-editor.png')});
+ const control=editor.locator('[data-row="room:lounge"][data-what=control]');await control.click();
+ const toggle=editor.locator('#ve-sim-switch');if(!await toggle.isVisible())await editor.locator('#ve-sheet').click();await toggle.click();
+ await p.waitForFunction(()=>{const el=document.querySelector('genie-floorplan-editor').shadowRoot.querySelector('[data-room-mask=lounge] i');return getComputedStyle(el).opacity==='0.5';});
+ A.deepEqual(await p.evaluate(()=>calls),[]);A.equal(await editor.locator('.gc-point-glow').count(),0);console.log('Editor and reader: identical off, original on, real RGB, unknown and transition values; simulation sends no HA commands.');
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exit(1)});

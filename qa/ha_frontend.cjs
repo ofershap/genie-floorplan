@@ -22,6 +22,18 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
 
         }else if(role==='member'){
           await card.locator('#art').evaluate(x=>x.decode());
+          if(input.kiosk){
+            const initWall=async()=>{await card.locator('#gc-more').click();await card.locator('#gc-display-settings').click();await card.locator('#gc-display-wall').check();await card.locator('#gc-display-hide').uncheck();await card.locator('#gc-dismiss').click();};
+            const dimensions=()=>card.locator('.gc').evaluate(x=>{const b=x.getBoundingClientRect();return {top:b.top,height:b.height,width:b.width,bottom:b.bottom,viewport:visualViewport.height};});
+            await p.goto(base+'/synthetic-fixture/proof?disable_km',{waitUntil:'domcontentloaded'});await card.locator('#art').evaluate(x=>x.decode());
+            await initWall();await p.waitForTimeout(400);const standard=await dimensions();await p.screenshot({path:path.join(shots,'ha-wall-kiosk-off.png')});
+            await p.goto(base+'/synthetic-fixture/proof',{waitUntil:'domcontentloaded'});await card.locator('#art').evaluate(x=>x.decode());
+            await p.waitForFunction(()=>{const c=document.querySelector('home-assistant');return Boolean(c&&document.documentElement.scrollHeight<innerHeight*1.3);});
+            await p.waitForTimeout(650);const kiosk=await dimensions();await p.screenshot({path:path.join(shots,'ha-wall-kiosk-on.png')});
+            console.log('Real HA member with Kiosk Mode disabled and enabled',JSON.stringify({standard,kiosk}));
+            A(kiosk.top<standard.top-20&&kiosk.height>standard.height+20,JSON.stringify({standard,kiosk}));
+            A(Math.abs(standard.bottom-standard.viewport)<3&&Math.abs(kiosk.bottom-kiosk.viewport)<3);
+          }
           await card.locator('[data-open=room]').first().press('Shift+F10');
           await card.getByRole('button',{name:/Synthetic entry lock/}).waitFor({timeout:8000});
           await p.screenshot({path:path.join(shots,'v011-permitted-member.png'),animations:'disabled'});

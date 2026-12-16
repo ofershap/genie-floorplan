@@ -2,6 +2,7 @@
 import asyncio
 import json
 import logging
+import os
 from pathlib import Path
 import shutil
 import socket
@@ -76,6 +77,12 @@ async def run(directory):
         home: imported-fixture
         language: en
 ''')
+    kiosk = os.getenv('GENIE_KIOSK_JS')
+    if kiosk:
+        (path / 'www').mkdir()
+        shutil.copyfile(kiosk, path / 'www' / 'kiosk-mode.js')
+        dashboard = path / 'dashboard.yaml'
+        dashboard.write_text('kiosk_mode:\n  non_admin_settings:\n    hide_header: true\n    hide_sidebar: true\n' + dashboard.read_text())
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0))
         port = sock.getsockname()[1]
@@ -87,6 +94,8 @@ async def run(directory):
                'resources': [{'url': '/genie-floorplan/card.js', 'type':'module'}],
                'dashboards': {'synthetic-fixture': {'mode': 'yaml', 'title':'Synthetic fixture',
                                                    'filename': 'dashboard.yaml','require_admin':False}}}}
+    if kiosk:
+        cfg['lovelace']['resources'].append({'url':'/local/kiosk-mode.js','type':'module'})
     try:
         assert await async_from_config_dict(cfg, h) is h
         assert {'frontend', 'genie_floorplan'} <= h.config.components
@@ -103,7 +112,7 @@ async def run(directory):
         async def token(user):
             refresh = await h.auth.async_create_refresh_token(user, client_id=base+'/')
             return {'access_token': h.auth.async_create_access_token(refresh), 'refresh_token': refresh.token}
-        args = {'base': base, 'import_path': str(import_path), 'admin': await token(admin), 'member': await token(member), 'denied': await token(denied)}
+        args = {'base': base, 'import_path': str(import_path), 'admin': await token(admin), 'member': await token(member), 'denied': await token(denied), 'kiosk': bool(kiosk)}
         runner = await asyncio.create_subprocess_exec('node', str(ROOT / 'qa/ha_frontend.cjs'), stdin=asyncio.subprocess.PIPE)
         await asyncio.wait_for(runner.communicate(json.dumps(args).encode()), timeout=120)
         if runner.returncode:

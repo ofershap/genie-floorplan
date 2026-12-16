@@ -54,7 +54,7 @@ class GenieFloorplan extends HTMLElement {
     if(!isRecord(bindings))throw Error('Invalid Genie Floorplan bindings');
     this._scene=scene;this._bindings=bindings;
     this.shadowRoot.innerHTML=GENIE_COMPACT_STYLES+genieCardLayout;
-    this._dashboard=mountCompactGenie(this.shadowRoot,{floors:scene.floors,language:this._lang(),homeName:this._config.homeName,adapter:{
+    this._dashboard=mountCompactGenie(this.shadowRoot,{floors:scene.floors,language:this._lang(),homeName:this._config.homeName,displayScope:this._synthetic?['genie-fictional','demo']: [this._session?.user,this._config.home],adapter:{
       light:(r,a,v)=>this._act(r,a,v), cover:(id,a,v)=>this._actCover(id,a,v), device:(r,i)=>this._device(r,i), placement:(p,a)=>this._actPlacement(p,a), scene:(f,i)=>this._quick(f,i)
     }});
   }
@@ -84,7 +84,7 @@ class GenieFloorplan extends HTMLElement {
     if(!state&&live(value)){const unit=value?.attributes?.unit_of_measurement;state=value.state+(typeof unit==='string'&&unit?' '+unit:'')}
     return {name:typeof name==='string'&&name?name.slice(0,150):id, state:String(state??'').slice(0,120), available:live(value), domain:entityDomain(id)};
   }
-  _more(id){if(live(this._entity(id))&&this._canAct())this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}))}
+  async _more(id){if(!live(this._entity(id))||!this._canAct())return;const generation=this._generation;await this._dashboard?.closeFullscreen();if(generation===this._generation&&this._canAct())this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));}
   _canAct(){return this._hass?.connected!==false&&!!(this._synthetic||this._dashboard&&this._session?.user===this._hass?.user?.id)}
   _device(r,i){const id=this._devices(r)[i];if(!['sensor','binary_sensor'].includes(entityDomain(id)))this._more(id)}
   _quick(f,i){const id=this._scenes(f)[i];if(sceneReady(this._entity(id))&&this._canAct())return this._hass.callService('scene','turn_on',{entity_id:id})}

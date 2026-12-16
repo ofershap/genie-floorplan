@@ -7,12 +7,12 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 EXACT={'.gitignore','README.md','README.he.md','LICENSE','NOTICE.md','CONTRIBUTING.md','SECURITY.md','hacs.json',
-       'handoff/current-preview.html','examples/synthetic-house.json','ha-synthetic.example.yaml',
+       'handoff/current-preview.html','handoff/wall-tablet-preview.html','examples/synthetic-house.json','ha-synthetic.example.yaml',
        'dist/genie-floorplan.js','dist/genie-floorplan-demo.js','custom_components/genie_floorplan/brand/icon.png'}
-SAFE_DOCS={'architecture.md','ha-local.md','verification.md','release-checklist.md','rendering.md','roadmap.md','privacy.md','hacs-install.md'}
+SAFE_DOCS={'architecture.md','ha-local.md','verification.md','release-checklist.md','rendering.md','roadmap.md','privacy.md','hacs-install.md','wall-tablet.md'}
 DOC_MEDIA={'docs/screens/release-hero.png','docs/screens/release-walkthrough.gif'}
 RASTERS={'art/genie-demo-main.png','art/genie-demo-upper.png','art/genie-demo-lower.png'}
-PREFIXES={'src':{'.html','.py','.js'},'qa':{'.py','.cjs','.txt'},
+PREFIXES={'src':{'.html','.py','.js','.css'},'qa':{'.py','.cjs','.txt'},
           'scripts':{'.py'},'custom_components/genie_floorplan':{'.py','.js','.json'}}
 
 

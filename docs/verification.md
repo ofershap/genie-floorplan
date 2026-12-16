@@ -77,3 +77,13 @@ Open Devices in the map editor to search by name or entity ID across all floors.
 Primary map markers in the editor have a 10% smaller visible circle and glyph. Their 44 × 44 px buttons, positions, focus outlines, and the separate window and effect handles are unchanged.
 
 The regular dashboard uses the same 10% reduction for visible map marker circles and glyphs, while preserving its existing 44 × 44 px touch targets, positions, focus outlines and responsive sizing.
+
+## Fullscreen, wall tablet and editor lighting parity
+
+Build `handoff/wall-tablet-preview.html` with `python scripts/build-wall-demo.py` after `python src/build.py`. It is the production reader with a fictional local adapter and CSP-pinned offline script. The older portable walkthrough is retained for legacy verification. Stage exactly the new reader demo with `python scripts/build-pages-artifact.py /tmp/genie-pages-preview`.
+
+Run `node qa/wall-tablet.cjs` for the seven viewport sizes (1024×768, 1180×820, 1366×1024, 1366×768, 1920×1080, 390×844, 844×390). It checks contained geometry and exact 44 px marker boxes, touch after idle, floor switching, lighting and shade control, settings and fullscreen, restoration after an external exit, a forced fullscreen rejection and the fallback's nested Escape behavior. It also checks display preference isolation and loads the bundled demo. Set `GENIE_WALL_WEBKIT=1` for the WebKit browser run. Linux WebKit is not Safari on Apple hardware or a Companion-app acceptance test.
+
+For installed-plugin verification on a disposable real Home Assistant, point `GENIE_KIOSK_JS` at an unmodified upstream `kiosk-mode.js` release and run `python qa/ha_frontend.py`. The isolated test verifies the same non-admin view with the plugin active and with `?disable_km`, asserting the measured area reclaimed beneath the hidden header. No user's running instance is used.
+
+`node qa/lighting-parity.cjs` compares computed state and tint values and captures both views before it checks an editor-only state change. The editor's simulated room lighting and the reader use the same room mask compositor and transitions. An off room is shaded, an on room uses original image colors, an unknown room gets no overlay, and a supported RGB light with a reported color gets a subtle tint. Unbound point devices have no room mask; a point alone does not paint a yellow halo.
