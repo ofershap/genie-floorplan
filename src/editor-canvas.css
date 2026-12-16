@@ -53,3 +53,7 @@
 .visual-editor .ve-inventory-name>bdi{justify-self:start;max-width:100%}
 /* Reduce visual weight without shrinking the 44px button or its focus outline. */
 .visual-editor .ve-control::before,.visual-editor .ve-control>svg{transform:scale(.9)}
+
+/* Simulated lamp state is a visual cue, not an editing-button action. */
+.edit.visual-editor:not(.preview-mode) .ve-overlay .ve-control[data-sim-light=on]{color:var(--genie-lit-glyph)}
+.visual-editor .ve-control[data-sim-light=on]::before{background:var(--genie-lit-disc);border-color:var(--genie-lit-edge)}

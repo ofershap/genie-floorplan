@@ -205,7 +205,11 @@ const visualEditorMethods={
      const p=editDOM('span',{className:'gc-fan-effect'});vePoint(ef,p);p.innerHTML=genieCardIcon('fan');paint.append(p);
     }
    }
-   node(row,'control',ctrl,this.veIcon(row),'ve-control',this.veName(row));
+   const control=node(row,'control',ctrl,this.veIcon(row),'ve-control',this.veName(row));
+   if(this.veSimulation&&kind==='light'){
+    const bound=this.veBinding(row), reported=veBound(this,bound)?.state;
+    control.dataset.simLight=this.veSimStates.has(row.key)||['on','off'].includes(reported)?(val?'on':'off'):'unknown';
+   }else delete control.dataset.simLight;
   }
   if(this.veEndpoints.length){const [x,y]=this.veEndpoints[0];shapes.append(editSVG('circle',{cx:x,cy:y,r:.8,fill:'var(--ve-accent)',stroke:'#fff','vector-effect':'non-scaling-stroke'}));}
   if(['place','ends','relocate'].includes(this.veMode)&&this.veCursorVisible){const [x,y]=this.veCursor;shapes.append(editSVG('circle',{cx:x,cy:y,r:1.1,fill:'none',stroke:'#fff','stroke-width':2,'vector-effect':'non-scaling-stroke'}));}

@@ -1,2 +1,3 @@
+:host{--genie-lit-glyph:#251b08;--genie-lit-disc:#ffe4a7;--genie-lit-edge:#fff4d7}
 .gc-light{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.gc-light{-webkit-mask:var(--gc-mask) center / 100% 100%;mask:var(--gc-mask) center / 100% 100%}.gc-light i{position:absolute;inset:0;opacity:0;pointer-events:none}.gc-light i:first-child{background:#000}.gc-light i:last-child{background:var(--gc-tint,transparent)}.gc-light[data-light-state=off] i:first-child{opacity:.50}.gc-light[data-tint=on] i:last-child{opacity:.085}
 @media(prefers-reduced-motion:no-preference){.gc-light i{transition:opacity 350ms ease}}

@@ -52,7 +52,7 @@ class GenieFloorplanEditor extends HTMLElement {
  setConfig(c){if(!c||typeof c.home!=='string'||!GENIE_HOME_ID.test(c.home))throw Error('Set home to a local Genie Floorplan home ID');this.config={home:c.home,language:c.language};this.clear();this.connect()}
  connectedCallback(){this.connect()}
  disconnectedCallback(){this.clear()}
- set hass(h){this._hass=h;this.connect()}
+ set hass(h){const previous=this._hass;this._hass=h;this.connect();if(this.veSimulation&&!this.veGesture&&previous?.states!==h?.states)this.vePaint()}
  get lang(){return (this.config?.language||this._hass?.language||'en').toLowerCase().startsWith('he')?'he':'en'}
  get t(){return EDIT_TEXT[this.lang]}
  get floor(){return this.draft?.scene.floors[this.floorIx]}
