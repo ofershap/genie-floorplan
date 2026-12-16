@@ -73,3 +73,5 @@ The optional placement, source-size and shutter endpoint fields extend scene ver
 Open Devices in the map editor to search by name or entity ID across all floors. On map selects the matching pin even when it overlaps another. Linked, no pin means the entity is already assigned to a room or floor; Not mapped means it has no assignment on the current home map. Selecting a row without a pin starts placement on the active floor, without changing the map until a location is chosen. Show switch names is off by default and changes the editor view only. When the map is crowded, some captions may need more space to fit; their full names remain in Devices.
 
 `qa/editor-inventory.cjs` tests exact overlap selection, floor switching, filtered unmapped devices, stale/legacy mappings, actual placement, undo, switch-label visibility, and no Home Assistant writes or calls during selection.
+
+Primary map markers in the editor have a 10% smaller visible circle and glyph. Their 44 × 44 px buttons, positions, focus outlines, and the separate window and effect handles are unchanged.
