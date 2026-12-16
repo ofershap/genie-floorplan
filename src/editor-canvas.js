@@ -2,7 +2,8 @@ const VE_COPY={
  en:{relocate:'Place by tapping',relocateEffect:'Place effect by tapping',moveHint:'Tap the map to move this point.',add:'Add',save:'Save',search:'Search devices',properties:'Properties',close:'Close',floorSettings:'Floor and background',roomSettings:'Rooms and devices',packageSettings:'Import, export and access',layoutPreview:'Open layout preview',undo:'Undo',redo:'Redo',pan:'Pan',place:'Place on map',source:'Source image',device:'Device',entity:'Entity',icon:'Icon',kind:'Device type',coords:'Control position',effect:'Effect position',endpointA:'Window endpoint A',endpointB:'Window endpoint B',angle:'Window angle',length:'Window length',effectMove:'Move effect',endpoints:'Set window ends',chooseEndA:'Tap the first end of the window.',chooseEndB:'Tap the other end of the window.',placeHint:'Tap the map where the control should go.',duplicate:'This entity already has a control on this floor.',noEntity:'Choose a device first.',settings:'Map settings, room shapes and access',background:'Replace background',fit:'Fit',zoomIn:'Zoom in',zoomOut:'Zoom out',preview:'Simulate state',previewStop:'Stop simulation',off:'Off',on:'On',shadePosition:'Shade opening',simulation:'Preview only. No commands are sent.',selected:'Selected on map',floor:'Floor plan',idle:'Select a control on the image.',position:'Position',placeholder:'Choose an entity',remove:'Remove placement',shortKeys:'Arrow keys move one source pixel. Shift + arrows move ten.',setting:'Map settings',style:{auto:'Automatic',light:'Light',fan:'Fan',switch:'Switch',device:'Other device',shade:'Shade',climate:'Climate',media:'Media',sensor:'Sensor',lock:'Lock',camera:'Camera',vacuum:'Vacuum',scene:'Scene'}},
  he:{relocate:'מקם בלחיצה',relocateEffect:'מקם אפקט בלחיצה',moveHint:'לחץ על המפה במיקום החדש.',add:'הוסף',save:'שמור',search:'חיפוש מכשירים',properties:'מאפיינים',close:'סגור',floorSettings:'קומה ורקע',roomSettings:'חדרים ומכשירים',packageSettings:'ייבוא, ייצוא והרשאות',layoutPreview:'פתח תצוגת מפה',undo:'ביטול',redo:'שחזור',pan:'הזזה',place:'הצב על המפה',source:'תמונת מקור',device:'מכשיר',entity:'ישות',icon:'סמל',kind:'סוג מכשיר',coords:'מיקום הכפתור',effect:'מיקום האפקט',endpointA:'קצה א׳ של החלון',endpointB:'קצה ב׳ של החלון',angle:'זווית החלון',length:'אורך החלון',effectMove:'הזז אפקט',endpoints:'סמן קצות חלון',chooseEndA:'לחץ על הקצה הראשון של החלון.',chooseEndB:'לחץ על הקצה השני של החלון.',placeHint:'לחץ על המפה במקום שבו תרצה את הכפתור.',duplicate:'לישות הזאת כבר יש כפתור בקומה.',noEntity:'בחר קודם מכשיר.',settings:'הגדרות מפה, צורות חדרים והרשאות',background:'החלפת רקע',fit:'התאמה',zoomIn:'הגדל',zoomOut:'הקטן',preview:'הדמיית מצב',previewStop:'סיום הדמיה',off:'כבוי',on:'פעיל',shadePosition:'פתיחת התריס',simulation:'הדמיה בלבד. לא נשלחות פקודות.',selected:'נבחר במפה',floor:'תוכנית קומה',idle:'בחר כפתור בתמונה.',position:'מיקום',placeholder:'בחירת ישות',remove:'הסר מהמפה',shortKeys:'חץ מזיז פיקסל אחד בתמונת המקור. שיפט וחץ מזיזים עשרה.',setting:'הגדרות המפה',style:{auto:'אוטומטי',light:'תאורה',fan:'ונטה',switch:'מתג',device:'מכשיר אחר',shade:'תריס',climate:'מיזוג',media:'מדיה',sensor:'חיישן',lock:'מנעול',camera:'מצלמה',vacuum:'שואב',scene:'תרחיש'}}
 };
-const VE_GLYPHS={plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12 4 4L19 6"/>',undo:'<path d="m8 5-5 5 5 5M3 10h11a5 5 0 0 1 0 10h-3"/>',redo:'<path d="m16 5 5 5-5 5m5-5H10a5 5 0 0 0 0 10h3"/>',eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>',hand:'<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7c0 4-2.5 6-6 6h-2a5 5 0 0 1-4-2l-4-5a1.5 1.5 0 0 1 2.4-1.8L8 14"/>',settings:'<path d="M4 7h16M4 12h16M4 17h16M8 4v6m8-1v6m-5-1v6"/>',room:'<path d="M4 4h16v16H4zM4 13h6m6 0h4M13 4v5"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',fit:'<path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5"/>'};
+const VE_INVENTORY={en:{title:'Devices',all:'All',placed:'On map',linked:'Linked, no pin',unmapped:'Not mapped',labels:'Show switch names on the map',empty:'No matching devices',unknown:'Device no longer reported by Home Assistant',show:'Select on the map'},he:{title:'מכשירים',all:'הכול',placed:'על המפה',linked:'משויך, ללא סמן',unmapped:'טרם מופה',labels:'הצג שמות מתגים על המפה',empty:'אין מכשירים מתאימים',unknown:'המכשיר לא מופיע כעת ב־Home Assistant',show:'בחר במפה'}};
+const VE_GLYPHS={list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12 4 4L19 6"/>',undo:'<path d="m8 5-5 5 5 5M3 10h11a5 5 0 0 1 0 10h-3"/>',redo:'<path d="m16 5 5 5-5 5m5-5H10a5 5 0 0 0 0 10h3"/>',eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>',hand:'<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7c0 4-2.5 6-6 6h-2a5 5 0 0 1-4-2l-4-5a1.5 1.5 0 0 1 2.4-1.8L8 14"/>',settings:'<path d="M4 7h16M4 12h16M4 17h16M8 4v6m8-1v6m-5-1v6"/>',room:'<path d="M4 4h16v16H4zM4 13h6m6 0h4M13 4v5"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',up:'<path d="m6 15 6-6 6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',fit:'<path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5"/>'};
 const veGlyph=k=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VE_GLYPHS[k]}</svg>`;
 const vePct=n=>Math.max(0,Math.min(100,Number(Number(n).toFixed(6))));
 const veSize=(f,img)=>f?.sourceSize??(img?.naturalWidth?[img.naturalWidth,img.naturalHeight]:null);
@@ -13,9 +14,9 @@ const veSame=(a,b)=>a.every((v,i)=>v===b[i]);
 const veBound=(e,id)=>e._hass?.states&&Object.hasOwn(e._hass.states,id)?e._hass.states[id]:undefined;
 
 const visualEditorMethods={
- veReset(){this.veHistory=[];this.veFuture=[];this.veSnapshot=null;this.veGesture=null;this.veSelection=null;this.veMode='';this.veEndpoints=[];this.veZoom=1;this.veOffset=[0,0];this.veChosen='';this.veSimulation=false;this.veSimStates=new Map();this.veSettings=false;this.veSheet=false;this.veDialog='';this.veCursor=[50,50];this.veResize?.disconnect();this.veResize=null;this.veSaved=null;},
+ veReset(){this.veHistory=[];this.veFuture=[];this.veSnapshot=null;this.veGesture=null;this.veSelection=null;this.veMode='';this.veEndpoints=[];this.veZoom=1;this.veOffset=[0,0];this.veChosen='';this.veSwitchNames=false;this.veSimulation=false;this.veSimStates=new Map();this.veSettings=false;this.veSheet=false;this.veDialog='';this.veCursor=[50,50];this.veResize?.disconnect();this.veResize=null;this.veSaved=null;},
  veTool(id,label,glyph,fn,{iconOnly=false,pressed,disabled=false}={}){const b=this.button(id,'',fn,{disabled,className:iconOnly?'ve-icon-only':''});b.innerHTML=veGlyph(glyph);b.append(editDOM('span',{className:'ve-text'},label));b.title=label;b.setAttribute('aria-label',label);if(pressed!==undefined)b.setAttribute('aria-pressed',pressed);return b;},
- veOpen(which){const dlg=this.shadowRoot.getElementById(`ve-dialog-${which}`);if(!dlg||dlg.open)return;this.veDialog=which;dlg.showModal();},
+ veOpen(which){const dlg=this.shadowRoot.getElementById(`ve-dialog-${which}`);if(!dlg||dlg.open)return;this.veDialog=which;if(which==='inventory')this.veFillInventory(dlg);dlg.showModal();if(which==='inventory'&&!matchMedia('(pointer:coarse)').matches)dlg.querySelector('input[type=search]')?.focus({preventScroll:true});},
  veDialogFrame(which,title){const c=VE_COPY[this.lang], dlg=editDOM('dialog',{id:`ve-dialog-${which}`,className:'ve-dialog',dir:this.lang==='he'?'rtl':'ltr'});const header=editDOM('header',{className:'ve-dialog-head'}), label=editDOM('h3',{id:`ve-dialog-${which}-label`},title);dlg.setAttribute('aria-labelledby',label.id);header.append(label,this.veTool(`ve-close-${which}`,c.close,'close',()=>dlg.close(),{iconOnly:true}));dlg.append(header,editDOM('p',{id:`ve-modal-feedback-${which}`,className:'messages ve-modal-feedback',role:'status'}));dlg.addEventListener('close',()=>{if(dlg.isConnected&&this.veDialog===which)this.veDialog='';});return dlg;},
  veRemember(){
   if(!this.draft||this.veGesture)return;
@@ -34,6 +35,70 @@ const visualEditorMethods={
  veList(){const f=this.floor;if(!f)return [];return [...f.rooms.map(item=>({key:`room:${item.id}`,item,group:'room'})),...(f.shutters||[]).map(item=>({key:`shade:${item.id}`,item,group:'shade'})),...(f.placements||[]).map(item=>({key:`device:${item.id}`,item,group:'device'}))];},
  veSelected(){return this.veList().find(x=>x.key===this.veSelection)??null;},
  veBinding(row){return this.draft.bindings[{room:'lights',shade:'shutters',device:'placements'}[row.group]]?.[row.item.id];},
+ veInventory(){
+  const d=this.draft, states=this._hass?.states??{}, groups=['lights','covers','shutters','devices','scenes','placements'], linked=new Set(), placed=new Set(), rows=[];
+  for(const section of groups)for(const val of Object.values(d.bindings[section]??{}))for(const id of Array.isArray(val)?val:[val])if(typeof id==='string')linked.add(id);
+  if(d.bindings.cover)linked.add(d.bindings.cover);
+  const name=id=>String(states[id]?.attributes?.friendly_name??id);
+  for(const [floorIx,f] of d.scene.floors.entries()){
+   for(const [section,group,items] of [['lights','room',f.rooms],['shutters','shade',f.shutters??[]],['placements','device',f.placements??[]]])for(const item of items){
+    const id=d.bindings[section]?.[item.id];if(!id)continue;placed.add(id);rows.push({id,name:name(id),alias:item.name,floor:f.label,floorIx,key:`${group}:${item.id}`,status:'placed'});
+   }
+  }
+  for(const id of new Set([...Object.keys(states).filter(id=>GENIE_PLACE_DOMAINS.includes(entityDomain(id))||entityDomain(id)==='cover'),...linked]))if(!placed.has(id))rows.push({id,name:name(id),status:linked.has(id)?'linked':'unmapped'});
+  return rows.sort((a,b)=>a.name.localeCompare(b.name,this.lang)||a.id.localeCompare(b.id)||(a.floorIx??-1)-(b.floorIx??-1));
+ },
+ veListSelect(entry){
+  const root=this.shadowRoot;this.veDialog='';const dlg=root.getElementById('ve-dialog-inventory');if(dlg?.open)dlg.close();
+  this.mode='marker';this.points=[];this.veEndpoints=[];this.veCursorVisible=false;
+  if(entry.status==='placed'){
+   if(this.floorIx!==entry.floorIx){this.floorIx=entry.floorIx;this.roomIx=0;this.veZoom=1;this.veOffset=[0,0];}
+   this.veMode='';this.veSelection=entry.key;this.veSheet=false;
+   const row=this.veSelected();if(row?.group==='room'){this.roomIx=this.floor.rooms.indexOf(row.item);this.cursor=this.veControl(row);}
+   // Make a previously panned-off or exactly overlapping marker visible before moving focus.
+   this.veZoom=1;this.veOffset=[0,0];this.draw();
+   [...root.querySelectorAll('.ve-control')].find(n=>n.dataset.row===entry.key)?.focus({preventScroll:true});
+  }else{
+   this.veChosen=entry.id;this.veMode='place';this.veSheet=false;this.veCursor=[50,50];this.draw();this.notice(VE_COPY[this.lang].placeHint);root.querySelector('.ve-view')?.focus({preventScroll:true});
+  }
+ },
+ veFillInventory(dlg){
+  const c=VE_COPY[this.lang], v=VE_INVENTORY[this.lang], r=this.veInventory();
+  dlg.querySelector('.ve-inventory-content')?.remove();
+  const panel=editDOM('div',{className:'ve-inventory-content'}), search=editDOM('input',{id:'ve-inventory-search',type:'search',placeholder:c.search});search.setAttribute('aria-label',c.search);
+  const tabs=editDOM('div',{className:'ve-inventory-filters',role:'group','aria-label':v.title}), results=editDOM('ul',{className:'ve-inventory-rows',id:'ve-inventory-results'});let active='all';
+  const labelCheck=editDOM('input',{type:'checkbox',id:'ve-show-switch-names'});labelCheck.checked=this.veSwitchNames;labelCheck.addEventListener('change',()=>{this.veSwitchNames=labelCheck.checked;this.vePaint();});
+  const labelWrap=editDOM('label',{className:'ve-inventory-label'},v.labels);labelWrap.prepend(labelCheck);
+  const render=()=>{
+   const q=search.value.trim().toLocaleLowerCase(this.lang);const matches=r.filter(e=>(active==='all'||e.status===active)&&(!q||[e.name,e.id,e.floor,e.alias].some(x=>x?.toLocaleLowerCase(this.lang).includes(q))));
+   results.replaceChildren(...matches.map(e=>{
+    const li=editDOM('li'), available=this.floor&&this.draft.assets[this.floor.image], b=this.button('', '',()=>this.veListSelect(e),{className:'ve-inventory-row',disabled:e.status!=='placed'&&!available});
+    b.dataset.entity=e.id;b.dataset.status=e.status;if(e.key)b.dataset.target=e.key;
+    if(e.key===this.veSelection&&e.floorIx===this.floorIx)b.setAttribute('aria-current','true');
+    b.title=e.status==='placed'?v.show:c.place;
+    const glyph=editDOM('span',{className:'ve-inventory-icon','aria-hidden':'true'});glyph.innerHTML=genieCardIcon(genieDefaultIcon(entityDomain(e.id)));
+    const txt=editDOM('span',{className:'ve-inventory-name'});txt.append(editDOM('bdi',{},e.alias&&e.alias!==e.name?(e.name===e.id?e.alias:e.alias+' · '+e.name):e.name),editDOM('bdi',{className:'ve-inventory-id',dir:'ltr'},e.id));
+    const status=editDOM('span',{className:`ve-inventory-status ${e.status}`},v[e.status]);if(e.floor)status.append(editDOM('span',{className:'ve-inventory-floor'},e.floor));
+    b.append(glyph,txt,status);li.append(b);return li;
+   }));if(!matches.length)results.append(editDOM('li',{className:'ve-inventory-empty'},v.empty));
+  };
+  for(const state of ['all','placed','linked','unmapped']){const count=state==='all'?r.length:r.filter(e=>e.status===state).length;const b=this.button('',`${v[state]} (${count})`,()=>{active=state;for(const el of tabs.children)el.setAttribute('aria-pressed',String(el.dataset.filter===active));render();});b.dataset.filter=state;b.setAttribute('aria-pressed',String(state===active));tabs.append(b);}
+  search.addEventListener('input',render);panel.append(search,tabs,labelWrap,results);dlg.append(panel);render();
+ },
+ vePaintSwitchNames(o,rows){
+  const layer=o.parentElement.querySelector('.ve-switch-names');if(!layer)return;layer.replaceChildren();
+  const width=o.clientWidth,height=o.clientHeight;if(!this.veSwitchNames||!width||!height)return;
+  const xy=row=>this.veControl(row).map((p,i)=>p*(i?height:width)/100), occupied=rows.map(r=>{const [x,y]=xy(r);return [x-22,y-22,44,44];});
+  const intersects=(a,b)=>a[0]<b[0]+b[2]+3&&a[0]+a[2]+3>b[0]&&a[1]<b[1]+b[3]+2&&a[1]+a[3]+2>b[1];
+  const switches=rows.filter(r=>entityDomain(this.veBinding(r))==='switch'||r.item.kind==='switch').sort((a,b)=>Number(b.key===this.veSelection)-Number(a.key===this.veSelection));
+  const leaders=editSVG('svg',{class:'ve-switch-leaders',viewBox:`0 0 ${width} ${height}`,preserveAspectRatio:'none'});layer.append(leaders);
+  for(const r of switches){const [x,y]=xy(r),label=editDOM('bdi',{className:'ve-switch-name'},this.veName(r));label.dataset.row=r.key;layer.append(label);
+   const w=label.offsetWidth,h=label.offsetHeight;
+   const options=[26,44,66,92].flatMap(n=>[[x-w/2,y+n],[x-w/2,y-h-n],[x+n,y-h/2],[x-w-n,y-h/2],[x+n,y+n*.65],[x-w-n,y+n*.65],[x+n,y-h-n*.65],[x-w-n,y-h-n*.65]]);
+   const rect=options.map(([a,b])=>[Math.max(1,Math.min(width-w-1,a)),Math.max(1,Math.min(height-h-1,b)),w,h]).find(box=>!occupied.some(other=>intersects(box,other)));
+   if(!rect){label.remove();continue;}occupied.push(rect);label.style.left=rect[0]+'px';label.style.top=rect[1]+'px';const [l,t]=rect,toX=Math.max(l,Math.min(l+w,x)),toY=Math.max(t,Math.min(t+h,y)),dx=toX-x,dy=toY-y,distance=Math.hypot(dx,dy);if(distance>28)leaders.append(editSVG('line',{x1:x+dx*18/distance,y1:y+dy*18/distance,x2:toX,y2:toY,stroke:'#fff','stroke-width':1,'stroke-opacity':'.8'}));
+  }
+ },
  veControl(row){return row.group==='shade'?genieShutterControl(row.item):[row.item.x,row.item.y];},
  veEffect(row){const i=row.item;return row.group==='room'?[i.fx??i.x,i.fy??i.y]:row.group==='device'?i.effect:null;},
  veImageSize(){return veSize(this.floor,this.shadowRoot.querySelector('.ve-plane img'));},
@@ -114,7 +179,8 @@ const visualEditorMethods={
    if(n.dataset.icon!==icon){n.innerHTML=icon?genieCardIcon(icon):'';n.dataset.icon=icon;}
    n.className='ve-grab '+cls+(row.key===this.veSelection?' is-selected':'');n.setAttribute('aria-label',label);n.title=label;vePoint(p,n);return n;
   };
-  for(const row of this.veList()){
+  const rows=this.veList();
+  for(const row of rows){
    const ctrl=this.veControl(row), sel=row.key===this.veSelection, val=this.vePreviewState(row), kind=this.veKind(row);
    if(row.group==='shade'){
     const ends=genieShutterEnds(row.item), [a,b]=ends;
@@ -135,7 +201,7 @@ const visualEditorMethods={
   }
   if(this.veEndpoints.length){const [x,y]=this.veEndpoints[0];shapes.append(editSVG('circle',{cx:x,cy:y,r:.8,fill:'var(--ve-accent)',stroke:'#fff','vector-effect':'non-scaling-stroke'}));}
   if(['place','ends','relocate'].includes(this.veMode)&&this.veCursorVisible){const [x,y]=this.veCursor;shapes.append(editSVG('circle',{cx:x,cy:y,r:1.1,fill:'none',stroke:'#fff','stroke-width':2,'vector-effect':'non-scaling-stroke'}));}
-  for(const n of existing.values())n.remove();
+  for(const n of existing.values())n.remove();this.vePaintSwitchNames(o,rows);
  },
  veInspector(){
   const panel=this.shadowRoot.querySelector('.ve-inspector');if(!panel)return;
@@ -180,9 +246,9 @@ const visualEditorMethods={
  veCanvas(view,plane,img){
   const c=VE_COPY[this.lang], root=this.shadowRoot;
   const overlay=editDOM('div',{className:'ve-overlay'}), paint=editDOM('div',{className:'ve-paint'});paint.setAttribute('aria-hidden','true');
-  const links=editSVG('svg',{class:'ve-links',viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'});overlay.append(links);plane.append(paint,overlay);
+  const links=editSVG('svg',{class:'ve-links',viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'});overlay.append(links);const names=editDOM('div',{className:'ve-switch-names','aria-hidden':'true'});plane.append(paint,overlay,names);
   const fit=()=>{this.veFit(view,plane,img);this.vePaint();};
-  this.veResize?.disconnect();this.veResize=new ResizeObserver(fit);this.veResize.observe(view);
+  let pendingFit=false;this.veResize?.disconnect();this.veResize=new ResizeObserver(()=>{if(pendingFit)return;pendingFit=true;requestAnimationFrame(()=>{pendingFit=false;if(view.isConnected)fit();});});this.veResize.observe(view);
   img.addEventListener('load',()=>{fit();this.veInspector();});if(img.complete)queueMicrotask(()=>{if(plane.isConnected){fit();this.veInspector();}});
   const zoom=(v,reset=false)=>{this.veZoom=Math.min(4,Math.max(1,Math.round(v*100)/100));if(reset)this.veOffset=[0,0];fit();};
   const zoomers=editDOM('div',{className:'ve-zoom'});const down=this.button('ve-zoom-out','−',()=>zoom(this.veZoom/1.25)), up=this.button('ve-zoom-in','+',()=>zoom(this.veZoom*1.25)), out=editDOM('output',{id:'ve-scale'},Math.round(this.veZoom*100)+'%');down.setAttribute('aria-label',c.zoomOut);up.setAttribute('aria-label',c.zoomIn);zoomers.append(down,out,up,this.veTool('ve-fit',c.fit,'fit',()=>zoom(1,true),{iconOnly:true}));view.append(zoomers);
@@ -248,7 +314,8 @@ const visualEditorMethods={
   const pan=this.veTool('ve-pan',c.pan,'hand',()=>{this.veMode=this.veMode==='pan'?'':'pan';this.mode='marker';this.points=[];this.draw();root.getElementById('ve-pan')?.focus();},{iconOnly:true,pressed:this.veMode==='pan',disabled:!art});
   const sim=this.veTool('ve-sim',this.veSimulation?c.previewStop:c.preview,'eye',()=>{this.veSimulation=!this.veSimulation;this.draw();root.getElementById('ve-sim')?.focus();if(this.veSimulation)this.notice(c.simulation);},{pressed:this.veSimulation,disabled:!art});
   const settings=this.veTool('ve-settings-button',c.setting,'settings',()=>this.veOpen('settings'),{iconOnly:true});
-  tools.append(choose,pan,sim,settings);
+  const inventory=this.veTool('ve-inventory',VE_INVENTORY[this.lang].title,'list',()=>this.veOpen('inventory'));
+  tools.append(choose,inventory,pan,sim,settings);
   history.append(this.veTool('ve-undo',c.undo,'undo',()=>this.veReplay(false),{iconOnly:true}),this.veTool('ve-redo',c.redo,'redo',()=>this.veReplay(true),{iconOnly:true}));
   end.append(history,this.veTool('save',c.save,'check',()=>this.save(),{disabled:this.saving||this.viewerBusy||!f}));bar.append(start,tools,end);box.append(bar);
   const feedback=editDOM('div',{className:'ve-feedback'});feedback.append(editDOM('p',{id:'messages',className:'messages',role:'status'}),editDOM('span',{className:'ve-simulation',hidden:!this.veSimulation},c.simulation),editDOM('span',{id:'draft-flag',className:'drawing-info'},this.dirty?t.draft:''));box.append(feedback);
@@ -293,7 +360,7 @@ const visualEditorMethods={
   const part=(id,title,content)=>{const item=editDOM('details',{id,className:'ve-settings-group',open:openSections.has(id)});item.append(editDOM('summary',{},title),content);settingsPane.append(item);};
   part('ve-floor-settings',c.floorSettings,options);part('ve-room-settings',c.roomSettings,roomOptions);
   const packages=editDOM('div');packages.append(this.packagePanel(),this.viewerPanel(),this.button('preview',c.layoutPreview,()=>{this.veDialog='';this.showPreview();},{disabled:!f}));part('ve-package-settings',c.packageSettings,packages);
-  box.append(picker,settingsPane);
+  box.append(picker,settingsPane,this.veDialogFrame('inventory',VE_INVENTORY[this.lang].title));
   box.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.target.matches('input,select,textarea'))return;if(e.key.toLowerCase()==='z'||e.key.toLowerCase()==='y'){e.preventDefault();this.veReplay(e.shiftKey||e.key.toLowerCase()==='y');}});
   root.replaceChildren(editDOM('style',{},EDIT_CSS+VIEW_CSS+PACKAGE_CSS+GENIE_EDITOR_CANVAS_CSS),box);this.updateSurface();this.vePaint();this.veInspector();this.veHistoryButtons();
   for(const el of root.querySelectorAll('[data-edit-shutter]'))el.open=openShutters.has(el.dataset.editShutter);

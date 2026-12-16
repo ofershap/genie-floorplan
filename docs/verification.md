@@ -67,3 +67,9 @@ Place a shutter with a marker location and two window endpoints. Move any of the
 The optional placement, source-size and shutter endpoint fields extend scene version 1. Older files keep their original rectangular shutter and room mask behavior. The Home Assistant WebSocket filters unauthorized placement bindings from a viewer's response, just like existing bindings.
 
 `qa/editor-canvas.cjs` checks the canvas on desktop, tablet and phone in Chromium and WebKit, including a landscape-to-portrait background replacement and unchanged mappings. `qa/ha_frontend.py` checks the editor in a real loopback Home Assistant dashboard. `qa/ha_core.py` checks persistence and the new placement binding permissions.
+
+### Editor device inventory
+
+Open Devices in the map editor to search by name or entity ID across all floors. On map selects the matching pin even when it overlaps another. Linked, no pin means the entity is already assigned to a room or floor; Not mapped means it has no assignment on the current home map. Selecting a row without a pin starts placement on the active floor, without changing the map until a location is chosen. Show switch names is off by default and changes the editor view only. When the map is crowded, some captions may need more space to fit; their full names remain in Devices.
+
+`qa/editor-inventory.cjs` tests exact overlap selection, floor switching, filtered unmapped devices, stale/legacy mappings, actual placement, undo, switch-label visibility, and no Home Assistant writes or calls during selection.
