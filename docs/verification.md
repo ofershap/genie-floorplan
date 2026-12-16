@@ -75,3 +75,5 @@ Open Devices in the map editor to search by name or entity ID across all floors.
 `qa/editor-inventory.cjs` tests exact overlap selection, floor switching, filtered unmapped devices, stale/legacy mappings, actual placement, undo, switch-label visibility, and no Home Assistant writes or calls during selection.
 
 Primary map markers in the editor have a 10% smaller visible circle and glyph. Their 44 × 44 px buttons, positions, focus outlines, and the separate window and effect handles are unchanged.
+
+The regular dashboard uses the same 10% reduction for visible map marker circles and glyphs, while preserving its existing 44 × 44 px touch targets, positions, focus outlines and responsive sizing.

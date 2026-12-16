@@ -34,6 +34,8 @@ states['scene.demo_morning']=state('unknown','בוקר טוב');states['scene.de
    const q=s=>el.shadowRoot.querySelector(s), box=s=>q(s).getBoundingClientRect().toJSON(), img=q('#art'), rows=[...el.shadowRoot.querySelectorAll('.gc-count bdi')].map(n=>n.textContent);
    return {natural:img.naturalWidth/img.naturalHeight, art:box('#art'), plane:box('#gc-plane'), stage:box('#gc-stage'), top:box('.gc-top'), bottom:box('.gc-bottom'), rail:box('#gc-floors'), marker:box('[data-open=cover]'), rows};
   });
+  const scale=await $('[data-open=room]').first().evaluate(el=>{const r=el.getBoundingClientRect(),g=el.querySelector('svg'),p=getComputedStyle(el,'::before');return {target:[r.width,r.height],circle:new DOMMatrix(p.transform).a,glyph:g.getBoundingClientRect().width/parseFloat(getComputedStyle(g).width)};});
+  assert.deepEqual(scale.target,[44,44]);assert.equal(scale.circle,.9);assert(Math.abs(scale.glyph-.9)<.002);
   assert(bounds.art.width>0&&bounds.art.height>0);
   assert(Math.abs(bounds.art.width/bounds.art.height-bounds.natural)<0.008);
   assert(bounds.art.bottom<=height&&bounds.art.left>=0&&bounds.art.right<=width);
