@@ -72,7 +72,7 @@ class GenieFloorplan extends HTMLElement {
     return this._hass.callService('cover',service[0],data);
   }
   _coverState(id){
-    const v=this._entity(id);return {key:id,name:this._format(id,v).name,ready:live(v),state:v?.state,position:percent(v?.attributes?.current_position)??(v?.state==='open'?100:v?.state==='closed'?0:null),features:Number(v?.attributes?.supported_features)||0};
+    const v=this._entity(id);return {key:id,name:this._format(id,v).name,ready:live(v),state:v?.state,position:percent(v?.attributes?.current_position),features:Number(v?.attributes?.supported_features)||0};
   }
   _devices(r){const list=this._id('devices',r.id);return Array.isArray(list)?[...new Set(list.filter(x=>['climate','media_player','vacuum','camera','lock','sensor','binary_sensor','cover'].includes(entityDomain(x))))].slice(0,12):[]}
   _scenes(f){const list=this._id('scenes',f.id);return Array.isArray(list)?[...new Set(list.filter(x=>entityDomain(x)==='scene'))].slice(0,8):[]}
