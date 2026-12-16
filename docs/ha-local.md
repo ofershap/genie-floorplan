@@ -10,10 +10,12 @@ The integration and card were tested against isolated Home Assistant Core 2026.1
 ```yaml
 type: custom:genie-floorplan
 home: example
+# Keep your real name in your own dashboard, not in a shared package.
+home_name: Example home
 language: en
 ```
 
-`language` can be `en` or `he`; omit it to use the current HA language, with English as a fallback. `home` is an identifier, not a URL or filesystem path. The first character is a lower-case letter; subsequent characters can also include digits, `_` and `-`.
+`home_name` is optional, applies only to the reader card, and does not modify the home package. `language` can be `en` or `he`; omit it to use the current HA language, with English as a fallback. `home` is an identifier, not a URL or filesystem path. The first character is a lower-case letter; subsequent characters can also include digits, `_` and `-`.
 
 ## Home package
 
@@ -70,4 +72,6 @@ Use **Download draft as JSON** to download the current valid draft, whether or n
 
 ## Place more than one shutter on a floor
 
-In **Placed shutters**, select **Add shutter** for each window, enter its name and rectangle in image percentages, and select its `cover.*` entity. The editor shows the rectangles over the floor image. On the dashboard they shade and retract with the entity's state. The control group shows open, close or position only when the entity supports the action. Controls use the signed-in account's HA permissions. A legacy single floor cover continues to work; remove its old binding if you move that device to a placed shutter.
+In **Placed shutters**, select **Add shutter** for each window, enter its name and rectangle in image percentages, and select its `cover.*` entity. The editor shows the rectangles over the floor image. On the dashboard they shade and retract with the entity's state. Select a shutter marker to inspect its name and state. Opening the panel does not move the shutter. Open, stop, close and position are available only when the entity reports those capabilities. Controls use the signed-in account's HA permissions. Shutters mapped only at floor or room level appear under **More → Unplaced shades**. They are not assigned a location automatically.
+
+The reader uses the full uncropped image. Category switches change the markers, not the map or its lighting. The left-hand floor control collapses if the full rail would block a device marker. Mapped scenes are the only buttons in the bottom bar. For the largest view, use a Home Assistant panel view with the floorplan as its only card. A wide image on a portrait screen can fill the width or fill the height without cropping, but not both.

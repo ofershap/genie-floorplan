@@ -1,0 +1,68 @@
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'), path=require('node:path');
+const root=path.resolve(__dirname,'..'), shots=process.env.GENIE_QA_SHOTS||path.join(root,'qa-output');
+fs.mkdirSync(shots,{recursive:true});
+const fixture=JSON.parse(fs.readFileSync(path.join(root,'dist/genie-floorplan-demo.js'),'utf8').split('\n')[0].slice(14,-1));
+fixture.scene.floors[0].shutters=[{id:'west-shade',name:'תריס מערבי',nameEn:'West shade',x:5,y:37,width:5,height:18},{id:'east-shade',name:'תריס מזרחי',nameEn:'East shade',x:87,y:28,width:6,height:15}];
+if(process.env.GENIE_CANONICAL_ART==='1')Object.assign(fixture.scene.floors[0].shutters[0],{x:43.5,y:11.4,width:14,height:3.6});
+if(process.env.GENIE_CANONICAL_ART==='1')Object.assign(fixture.scene.floors[0].shutters[1],{x:67.1,y:10.1,width:14.6,height:3.6});
+const bindings={lights:{lounge:'light.demo_lounge',kitchen:'light.demo_kitchen',dining:'light.demo_dining',garden:'switch.demo_garden',patio:'light.demo_patio',entry:'light.demo_entry'},shutters:{'west-shade':'cover.demo_west','east-shade':'cover.demo_east'},covers:{main:'cover.demo_legacy'},devices:{lounge:['climate.demo_air','media_player.demo_screen','cover.demo_west']},scenes:{main:['scene.demo_morning','scene.demo_night']}};
+const states={};
+const state=(s,name,attrs={})=>({state:s,attributes:{friendly_name:name,...attrs}});
+for(const id of Object.values(bindings.lights))states[id]=state(['light.demo_lounge','light.demo_kitchen'].includes(id)?'on':'off',id,{supported_color_modes:['rgb'],brightness:180});
+states['cover.demo_west']=state('open','West shade',{current_position:68,supported_features:15});
+states['cover.demo_east']=state('unavailable','East shade',{supported_features:1});
+states['cover.demo_legacy']=state('closed','תריס ללא מיקום',{current_position:0,supported_features:3});
+states['climate.demo_air']=state('cool','Air');states['media_player.demo_screen']=state('idle','Screen');
+states['scene.demo_morning']=state('unknown','בוקר טוב');states['scene.demo_night']=state('unknown','לילה טוב');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||'/usr/bin/google-chrome-stable',args:['--no-sandbox','--disable-background-networking']});
+ try{for(const [width,height] of [[1440,900],[1024,768],[390,650],[320,590]]){
+  const p=await browser.newPage({viewport:{width,height},offline:true,hasTouch:width<500,locale:'he-IL',reducedMotion:'reduce'});
+  const errors=[],net=[];p.on('pageerror',err=>errors.push(err.message));p.on('request',r=>{if(/^https?:/.test(r.url()))net.push(r.url())});
+  await p.setContent('<style>body{margin:0;background:#111214;padding:68px 10px 0}</style><genie-floorplan></genie-floorplan>');
+  await p.addScriptTag({path:path.join(root,'dist/genie-floorplan.js')});
+  await p.evaluate(({fixture,bindings,states})=>{
+    const el=document.querySelector('genie-floorplan'), q=window.fixtureQA={calls:[],events:[],h:{states,connected:true,language:'he',user:{id:'mock-viewer'},connection:{}}};
+    q.h.callWS=async()=>({...fixture,bindings});q.h.callService=async(...args)=>q.calls.push(args);q.update=()=>{el.hass={...q.h}};
+    document.addEventListener('hass-more-info',e=>q.events.push(e.detail.entityId));el.setConfig({home:'fictional',home_name:'בית לדוגמה'});q.update();
+  },{fixture,bindings,states});
+  const card=p.locator('genie-floorplan');const $=s=>card.locator(s);
+  await $('#art').evaluate(e=>e.decode());await p.waitForFunction(()=>document.querySelector('genie-floorplan').shadowRoot.getElementById('gc-plane').clientWidth>10);
+  const bounds=await card.evaluate(el=>{
+   const q=s=>el.shadowRoot.querySelector(s), box=s=>q(s).getBoundingClientRect().toJSON(), img=q('#art'), rows=[...el.shadowRoot.querySelectorAll('.gc-count bdi')].map(n=>n.textContent);
+   return {natural:img.naturalWidth/img.naturalHeight, art:box('#art'), plane:box('#gc-plane'), stage:box('#gc-stage'), top:box('.gc-top'), bottom:box('.gc-bottom'), rail:box('#gc-floors'), marker:box('[data-open=cover]'), rows};
+  });
+  assert(bounds.art.width>0&&bounds.art.height>0);
+  assert(Math.abs(bounds.art.width/bounds.art.height-bounds.natural)<0.008);
+  assert(bounds.art.bottom<=height&&bounds.art.left>=0&&bounds.art.right<=width);
+  assert(bounds.art.width>=Math.min(bounds.stage.width,bounds.stage.height*bounds.natural)*.99);
+  assert(bounds.top.height<=46&&bounds.bottom.height<=46);
+  assert(bounds.rail.x>=bounds.art.x&&bounds.rail.x<bounds.art.x+15);
+  assert(Math.abs((bounds.marker.x+bounds.marker.width/2-bounds.art.x)/bounds.art.width-(process.env.GENIE_CANONICAL_ART==='1'?.505:.075))<.003);
+  assert(await $('#gc-greeting').isVisible());assert(await $('#gc-day').isVisible());
+  assert.deepEqual(bounds.rows,['2','1']);
+  assert.equal(await $('#gc-time').evaluate(n=>n.dateTime.length),24);await p.waitForFunction(date=>document.querySelector('genie-floorplan').shadowRoot.getElementById('gc-time').dateTime!==date,await $('#gc-time').evaluate(n=>n.dateTime));
+  await p.screenshot({path:path.join(shots,`compact-${width}.png`)});
+  await $('[data-open=cover]').first().click();
+  assert.equal(await $('#gc-dialog').getAttribute('open'),'');assert.deepEqual(await p.evaluate(()=>fixtureQA.calls),[]);
+  assert.equal(await $('#gc-range-value').innerText(),'68%');await p.screenshot({path:path.join(shots,`compact-shade-${width}.png`)});
+  for(const a of ['open','stop','close'])await $(`#gc-${a}`).click();
+  await $('#gc-cover-range').focus();await p.keyboard.press('End');
+  assert.deepEqual(await p.evaluate(()=>fixtureQA.calls.map(([d,s,p])=>[d,s,p.entity_id,p.position])),[['cover','open_cover','cover.demo_west',undefined],['cover','stop_cover','cover.demo_west',undefined],['cover','close_cover','cover.demo_west',undefined],['cover','set_cover_position','cover.demo_west',100]]);
+  await p.keyboard.press('Escape');await $('#gc-dialog').waitFor({state:'hidden'});
+  await $('[data-open=cover]').nth(1).click();assert.equal(await $('#gc-panel-content p').first().innerText(),'לא זמין');assert.equal(await $('[data-cover-action]').count(),0);await $('#gc-dismiss').click();
+  await $('#gc-more').click();await $('[data-open=loose]').click();assert.equal(await $('#gc-dialog-label').innerText(),'תריס ללא מיקום');assert.equal(await $('#gc-stop').count(),0);assert.equal(await $('#gc-cover-range').count(),0);await $('#gc-dismiss').click();
+  const before=await $('#gc-lights').innerHTML();
+  if(width<=720){await $('#gc-more').click();await $('#gc-dialog [data-category=climate]').click();}else await $('#gc-categories [data-category=climate]').click();
+  assert.equal(await $('[data-open=cover]').count(),0);assert.equal(await $('[data-open=climate]').count(),1);assert.equal(await $('#gc-lights').innerHTML(),before);
+  await $('[data-open=climate]').click();await $('[data-device]').click();assert.deepEqual(await p.evaluate(()=>fixtureQA.events),['climate.demo_air']);
+  await $('[data-scene]').first().click();assert.deepEqual(await p.evaluate(()=>fixtureQA.calls.at(-1)),['scene','turn_on',{entity_id:'scene.demo_morning'}]);
+  if(await $('.gc-rail-menu').isVisible()){await $('.gc-rail-menu').click();await $('#gc-dialog [data-floor="1"]').click();}else await $('[data-floor="1"]').click();await $('#art').evaluate(img=>img.decode());assert.equal(await $('[data-category=climate]:visible').count(),0);assert(await $('#gc-bottom').isHidden());
+  await p.evaluate(()=>{fixtureQA.h.connected=false;fixtureQA.update()});assert(await card.getByText('לא מחובר',{exact:true}).count());
+  await p.evaluate(()=>{fixtureQA.h.connected=true;fixtureQA.h.user={id:'rebound'};fixtureQA.h.callWS=async()=>{throw {code:'unauthorized'}};fixtureQA.update()});await card.getByText('אין לך הרשאה לצפות במפה הזאת.').waitFor();assert.equal(await $('#art').count(),0);
+  assert.deepEqual(errors,[]);assert.deepEqual(net,[]);
+  console.log(JSON.stringify({size:`${width}x${height}`,image:`${Math.round(bounds.art.width)}x${Math.round(bounds.art.height)}`,bars:[bounds.top.height,bounds.bottom.height],status:'PASS'}));await p.close();
+ }}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exit(1)});
