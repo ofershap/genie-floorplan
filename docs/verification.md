@@ -57,3 +57,13 @@ In the Home Assistant dashboard, a short press on a light or light-linked switch
 The source image is the lit baseline. An off area is shaded through its existing mask; an on area shows the original pixels. Only a live RGB light with a reported color gets a slight matching tint. State transitions take 350 ms unless reduced motion is requested. On bulbs keep the yellow marker. The transparent outer stage inherits the Home Assistant theme; any solid margins baked into the source image remain intact.
 
 `qa/natural-light.cjs` exercises adjacent rooms swapping states, exact service counts, canceled gestures, touch, keyboard and mode checks across screen sizes. The fictional image and masks are the same throughout the comparisons.
+
+### Visual floorplan editor
+
+The floor selector, Add, Simulate and Save stay visible. The smaller toolbar buttons are Pan, Undo, Redo and Map settings. On desktop the selected item's properties are docked beside the map. On a tablet or phone, use Properties below the map to open them. The map and outer editor use the Home Assistant theme; the art itself is unchanged.
+
+Place a shutter with a marker location and two window endpoints. Move any of the three independently. For a light or fan, the effect point and control point can also be moved separately. Select a point and use the arrows to move one original image pixel, or Shift+arrows for ten. Save stores normalized positions; replacing the image leaves the mapping in the same relative locations. Simulate changes the preview only and does not call Home Assistant services.
+
+The optional placement, source-size and shutter endpoint fields extend scene version 1. Older files keep their original rectangular shutter and room mask behavior. The Home Assistant WebSocket filters unauthorized placement bindings from a viewer's response, just like existing bindings.
+
+`qa/editor-canvas.cjs` checks the canvas on desktop, tablet and phone in Chromium and WebKit, including a landscape-to-portrait background replacement and unchanged mappings. `qa/ha_frontend.py` checks the editor in a real loopback Home Assistant dashboard. `qa/ha_core.py` checks persistence and the new placement binding permissions.

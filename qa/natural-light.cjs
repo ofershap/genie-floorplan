@@ -2,8 +2,9 @@ const {chromium,webkit}=require('playwright-core'), A=require('node:assert/stric
 const repo=path.resolve(__dirname,'..'), shots=process.env.GENIE_QA_SHOTS||path.join(repo,'qa-output');fs.mkdirSync(shots,{recursive:true});
 const fixture=JSON.parse(fs.readFileSync(path.join(repo,'dist/genie-floorplan-demo.js'),'utf8').split('\n')[0].slice(14,-1));
 fixture.scene.floors[0].shutters=[{id:'west-shade',name:'תריס מערבי',x:42,y:12,width:11,height:4}];
-const bindings={lights:{lounge:'light.fixture_lounge',kitchen:'switch.fixture_kitchen',dining:'light.fixture_dining'},shutters:{'west-shade':'cover.fixture_west'},devices:{lounge:['climate.fixture_lounge']}};
-const states={'light.fixture_lounge':{state:'on',attributes:{brightness:200,supported_color_modes:['brightness']}},'switch.fixture_kitchen':{state:'off',attributes:{}},'light.fixture_dining':{state:'on',attributes:{brightness:165,supported_color_modes:['rgb'],rgb_color:[36,75,211]}},'cover.fixture_west':{state:'open',attributes:{current_position:73,supported_features:15}},'climate.fixture_lounge':{state:'cool',attributes:{}}};
+fixture.scene.floors[0].placements=[{id:'vent',name:'Fixture vent',x:14,y:85,effect:[16,79],kind:'fan',icon:'fan'},{id:'placed-light',name:'Fixture dimmer',x:85,y:85,effect:[83,77],kind:'light',icon:'light'}];
+const bindings={placements:{vent:'switch.fixture_vent','placed-light':'light.fixture_placed'},lights:{lounge:'light.fixture_lounge',kitchen:'switch.fixture_kitchen',dining:'light.fixture_dining'},shutters:{'west-shade':'cover.fixture_west'},devices:{lounge:['climate.fixture_lounge']}};
+const states={'switch.fixture_vent':{state:'on',attributes:{}},'light.fixture_placed':{state:'off',attributes:{supported_color_modes:['brightness'],brightness:170}},'light.fixture_lounge':{state:'on',attributes:{brightness:200,supported_color_modes:['brightness']}},'switch.fixture_kitchen':{state:'off',attributes:{}},'light.fixture_dining':{state:'on',attributes:{brightness:165,supported_color_modes:['rgb'],rgb_color:[36,75,211]}},'cover.fixture_west':{state:'open',attributes:{current_position:73,supported_features:15}},'climate.fixture_lounge':{state:'cool',attributes:{}}};
 const hold=async (p,loc)=>{const r=await loc.boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(560);await p.mouse.up();};
 (async()=>{
  const wk=process.env.GENIE_NATURAL_WEBKIT==='1', b=wk?await webkit.launch():await chromium.launch({executablePath:process.env.CHROMIUM_BIN||'/usr/bin/google-chrome-stable',args:['--no-sandbox']});
@@ -36,6 +37,11 @@ const hold=async (p,loc)=>{const r=await loc.boundingBox();await p.mouse.move(r.
   await q('[data-open=cover]').first().click();A(await q('#gc-dialog').isVisible());A.equal((await services()).length,2);await q('#gc-dismiss').click();
   if(width<=720){await q('#gc-more').click();await q('#gc-dialog [data-category=climate]').click();}else await q('#gc-categories [data-category=climate]').click();
   await q('[data-open=climate]').first().click();A(await q('[data-device]').isVisible());A.equal((await services()).length,2);await q('#gc-dismiss').click();
+  if(width<=720){await q('#gc-more').click();await q('#gc-dialog [data-category=lights]').click();}else await q('#gc-categories [data-category=lights]').click();
+  const vent=q('[data-placement="0"]'), dimmer=q('[data-placement="1"]');await vent.waitFor();
+  A.equal(await q('#gc-effects .gc-fan-effect').count(),1);A.equal(await q('#gc-effects .gc-point-glow').count(),0);
+  await hold(p,vent);A.equal((await services()).length,2);await vent.click();A.deepEqual((await services()).at(-1),['switch','toggle',{entity_id:'switch.fixture_vent'}]);
+  await hold(p,dimmer);A.equal((await services()).length,3);A.equal((await p.evaluate(()=>testLight.entityEvents)).at(-1),'light.fixture_placed');
   await p.evaluate(()=>{testLight.h.connected=false;testLight.refresh();});A.equal(await mask('lounge').getAttribute('data-light-state'),'unknown');A.deepEqual(errors,[]);console.log(JSON.stringify({browser:wk?'WebKit':'Chromium',width,height,status:'PASS'}));await p.close();
  }}finally{await b.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

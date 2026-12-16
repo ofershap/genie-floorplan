@@ -179,6 +179,11 @@ async def run(directory):
             print('Per-map ACL: legacy deny, stable-ID grants for one map, no denial payload, no reader ACL metadata, entity read policy, native HA read-only vs member control, admin-only ACL, stale write protection, content save preserves grants, revocation')
             # Portable imports use the exact same endpoint and cannot carry ACLs.
             multi=shutter_fixture()
+            floor=multi['scene']['floors'][0]
+            floor['sourceSize']=[1536,1024]
+            floor['placements']=[{'id':'placed-light','name':'Fictional lamp','x':42,'y':42,'effect':[48,48],'kind':'light','icon':'light'}]
+            floor['shutters'][0].update(endpoints=[[25,30],[45,24]],control=[21,32],icon='shade')
+            multi['bindings']['placements']={'placed-light':'light.fixture'}
             imported=await request(session,base,a,'imported','save_home',home=multi,revision=None)
             assert imported['success'],imported
             added=await request(session,base,a,'imported','get_editable')
@@ -191,7 +196,9 @@ async def run(directory):
             assert published['success']
             reader=await request(session,base,n,'imported');assert reader['result']==multi
             limited_reader=await request(session,base,limited,'imported')
-            assert limited_reader['result']['bindings']['shutters']=={}
+            assert limited_reader['result']['bindings']['shutters']=={} and limited_reader['result']['bindings']['placements']=={}
+            assert limited_reader['result']['scene']==multi['scene']   # Geometry remains visible; inaccessible entity IDs do not.
+            print('Visual editor: source dimensions, two-ended shutter, and independent placement round-trip; restricted reader receives no placed entity ID')
             cover_action={'domain':'cover','service':'open_cover','service_data':{'entity_id':'cover.fixture_west'}}
             assert h.states.is_state('cover.fixture_west','closed')
             no_cover=await request(session,base,ro,None,'call_service',**cover_action)

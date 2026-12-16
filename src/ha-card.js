@@ -1,5 +1,5 @@
 const GENIE_HOME_ID = /^[a-z][a-z0-9_-]{0,63}$/;
-const GENIE_ENTITY = /^(light|switch|cover|climate|media_player|vacuum|camera|lock|sensor|binary_sensor|scene)\.[a-z0-9_]+$/;
+const GENIE_ENTITY = /^(light|switch|fan|cover|climate|media_player|vacuum|camera|lock|sensor|binary_sensor|scene)\.[a-z0-9_]+$/;
 const HA_RGB = ['xy','hs','rgb','rgbw','rgbww'];
 const HA_DIM = ['brightness','color_temp','xy','hs','rgb','rgbw','rgbww','white'];
 // Fallback for a Hebrew card hosted in a non-Hebrew HA session. Owner names stay unchanged.
@@ -55,7 +55,7 @@ class GenieFloorplan extends HTMLElement {
     this._scene=scene;this._bindings=bindings;
     this.shadowRoot.innerHTML=GENIE_COMPACT_STYLES+genieCardLayout;
     this._dashboard=mountCompactGenie(this.shadowRoot,{floors:scene.floors,language:this._lang(),homeName:this._config.homeName,adapter:{
-      light:(r,a,v)=>this._act(r,a,v), cover:(id,a,v)=>this._actCover(id,a,v), device:(r,i)=>this._device(r,i), scene:(f,i)=>this._quick(f,i)
+      light:(r,a,v)=>this._act(r,a,v), cover:(id,a,v)=>this._actCover(id,a,v), device:(r,i)=>this._device(r,i), placement:(p,a)=>this._actPlacement(p,a), scene:(f,i)=>this._quick(f,i)
     }});
   }
   _id(section,id){const values=this._bindings?.[section];return isRecord(values)&&Object.hasOwn(values,id)?values[id]:undefined}
@@ -88,9 +88,17 @@ class GenieFloorplan extends HTMLElement {
   _canAct(){return this._hass?.connected!==false&&!!(this._synthetic||this._dashboard&&this._session?.user===this._hass?.user?.id)}
   _device(r,i){const id=this._devices(r)[i];if(!['sensor','binary_sensor'].includes(entityDomain(id)))this._more(id)}
   _quick(f,i){const id=this._scenes(f)[i];if(sceneReady(this._entity(id))&&this._canAct())return this._hass.callService('scene','turn_on',{entity_id:id})}
+  _actPlacement(p,action){
+    const id=this._id('placements',p.id), v=this._entity(id), d=entityDomain(id);if(!this._canAct())return;
+    if(d==='scene'&&sceneReady(v))return this._hass.callService(d,'turn_on',{entity_id:id});
+    if(!live(v))return;
+    if(action==='advanced'){this._more(id);return;}
+    if(['light','switch','fan'].includes(d)&&['on','off'].includes(v.state))return this._hass.callService(d,'toggle',{entity_id:id});
+    this._more(id);
+  }
   _sync(force=false){
     if(!this._dashboard)return;
-    const rooms=Object.create(null),unplaced=Object.create(null),shutters=Object.create(null),scenes=Object.create(null);
+    const rooms=Object.create(null),unplaced=Object.create(null),shutters=Object.create(null),placements=Object.create(null),scenes=Object.create(null);
     const positioned=new Set(this._scene.floors.flatMap(f=>f.shutters.map(s=>this._shutterID(s)).filter(Boolean)));
     for(const f of this._scene.floors){
       const coverIDs=new Set([this._coverID(f)]);
@@ -100,13 +108,14 @@ class GenieFloorplan extends HTMLElement {
         const light=entityDomain(id)==='light', devices=this._devices(r);
         const actualRgb=Array.isArray(a.rgb_color)&&a.rgb_color.length===3&&a.rgb_color.every(Number.isFinite)?a.rgb_color.map(x=>Math.max(0,Math.min(255,Math.round(x)))):null;
         devices.filter(d=>entityDomain(d)==='cover').forEach(d=>coverIDs.add(d));
-        rooms[r.id]={key:id,configured:Boolean(id),on:v?.state==='on',available:['on','off'].includes(v?.state),level:percent(a.brightness/255*100)??76,color,actualRgb,rgb:light&&modes.some(x=>HA_RGB.includes(x)),dimmer:light&&modes.some(x=>HA_DIM.includes(x)),devices:devices.map(id=>this._format(id,this._entity(id)))};
+        rooms[r.id]={kind:r.kind==='fan'?'fan':'light',key:id,configured:Boolean(id),on:v?.state==='on',available:['on','off'].includes(v?.state),level:percent(a.brightness/255*100)??76,color,actualRgb,rgb:light&&modes.some(x=>HA_RGB.includes(x)),dimmer:light&&modes.some(x=>HA_DIM.includes(x)),devices:devices.map(id=>this._format(id,this._entity(id)))};
       }
       unplaced[f.id]=[...coverIDs].filter(id=>id&&!positioned.has(id)).map(id=>this._coverState(id));
       for(const s of f.shutters){const id=this._shutterID(s);if(id)shutters[s.id]=this._coverState(id);}
+      for(const p of f.placements){const id=this._id('placements',p.id), d=entityDomain(id);if(!GENIE_PLACE_DOMAINS.includes(d))continue;const v=this._entity(id);placements[p.id]={...this._format(id,v),key:id,kind:genieKind(p.kind,d),advanced:d==='light'&&v?.attributes?.supported_color_modes?.some?.(m=>HA_DIM.includes(m)||HA_RGB.includes(m))===true,available:d==='scene'?sceneReady(v):live(v),on:v?.state==='on'};}
       scenes[f.id]=this._scenes(f).map(id=>{const v=this._entity(id);return {...this._format(id,v),available:sceneReady(v)}});
     }
-    this._dashboard.update({rooms,unplaced,shutters,scenes,online:Boolean(this._hass&&this._hass.connected!==false),force});
+    this._dashboard.update({rooms,unplaced,shutters,placements,scenes,online:Boolean(this._hass&&this._hass.connected!==false),force});
   }
   async _act(r,action,value){
     const id=this._light(r), v=this._entity(id), domain=entityDomain(id);if(!this._canAct()||!['on','off'].includes(v?.state))return;
