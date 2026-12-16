@@ -24,6 +24,22 @@ KEY = re.compile(r'[a-z][a-z0-9_-]{0,63}')
 ENTITY = re.compile(r'([a-z_]+)\.[a-z0-9_]+')
 TYPES = {'png': 'PNG', 'jpeg': 'JPEG', 'webp': 'WEBP'}
 DOMAINS = {'cover', 'climate', 'media_player', 'vacuum', 'lock', 'camera', 'sensor', 'binary_sensor'}
+PLACEMENT_DOMAINS = (DOMAINS - {'cover'}) | {'light', 'switch', 'fan', 'scene'}
+PLACEMENT_ICONS = {'light', 'shade', 'fan', 'switch', 'climate', 'media', 'sensor', 'lock', 'camera', 'vacuum', 'scene', 'device'}
+PLACEMENT_KINDS = {'auto', 'light', 'fan', 'switch', 'device'}
+
+def _pair(value):
+    return isinstance(value,list) and len(value)==2 and all(_pct(v) for v in value)
+
+def _image_size(value):
+    return (isinstance(value,list) and len(value)==2 and all(type(n) is int and 0<n<=8192 for n in value)
+            and value[0]*value[1]<=32_000_000)
+
+def _icon(value):
+    return isinstance(value,str) and value in PLACEMENT_ICONS
+
+def _kind(value):
+    return isinstance(value,str) and value in PLACEMENT_KINDS
 
 
 class Conflict(ValueError):
@@ -140,20 +156,32 @@ def validate_home(home):
     floors=scene.get('floors')
     if type(scene.get('version')) is not int or scene['version']!=1 or not isinstance(floors,list) or not floors or set(scene)-{'version','floors','coverFloor'}:
         raise ValueError('Invalid scene')
-    expected=set(); floor_ids=set(); room_ids=set(); shutter_ids=set()
+    expected=set(); floor_ids=set(); room_ids=set(); shutter_ids=set(); placement_ids=set()
     for floor in floors:
-        if (not isinstance(floor,dict) or set(floor)-{'id','label','short','labelEn','image','rooms','shutters'}
+        if (not isinstance(floor,dict) or set(floor)-{'id','label','short','labelEn','image','rooms','shutters','placements','sourceSize'}
             or not _key(floor.get('id')) or floor['id'] in floor_ids or not _key(floor.get('image'))
             or not all(_text(floor.get(key)) for key in ('label','short')) or 'labelEn' in floor and not _text(floor['labelEn'])
             or not isinstance(floor.get('rooms'),list) or not floor['rooms']):
             raise ValueError('Invalid floor')
         floor_ids.add(floor['id']);expected.add(floor['image'])
+        if 'sourceSize' in floor and not _image_size(floor['sourceSize']):
+            raise ValueError('Invalid source dimensions')
+        placements = floor.get('placements', [])
+        if not isinstance(placements,list) or len(placements)>128:
+            raise ValueError('Invalid floor devices')
+        for item in placements:
+            if (not isinstance(item,dict) or set(item)-{'id','name','x','y','effect','kind','icon'}
+                or not _key(item.get('id')) or item['id'] in placement_ids or not _text(item.get('name'))
+                or not all(_pct(item.get(k)) for k in ('x','y')) or not _pair(item.get('effect'))
+                or not _kind(item.get('kind')) or not _icon(item.get('icon'))):
+                raise ValueError('Invalid placed device')
+            placement_ids.add(item['id'])
         shutters = floor.get('shutters', [])
         if not isinstance(shutters, list) or len(shutters) > MAX_SHUTTERS_PER_FLOOR:
             raise ValueError('Invalid floor shutters')
         for shutter in shutters:
             if (not isinstance(shutter, dict)
-                or set(shutter) - {'id', 'name', 'nameEn', 'x', 'y', 'width', 'height'}
+                or set(shutter) - {'id', 'name', 'nameEn', 'x', 'y', 'width', 'height', 'endpoints', 'control', 'icon'}
                 or not _key(shutter.get('id')) or shutter['id'] in shutter_ids
                 or not _text(shutter.get('name')) or 'nameEn' in shutter and not _text(shutter['nameEn'])
                 or not all(_pct(shutter.get(k)) for k in ('x', 'y', 'width', 'height'))
@@ -161,13 +189,19 @@ def validate_home(home):
                 or shutter['x'] + shutter['width'] > 100.000000001
                 or shutter['y'] + shutter['height'] > 100.000000001):
                 raise ValueError('Invalid shutter rectangle')
+            endpoints=shutter.get('endpoints')
+            if (('endpoints' in shutter and (not isinstance(endpoints,list) or len(endpoints)!=2
+                    or not all(_pair(v) for v in endpoints) or endpoints[0]==endpoints[1]))
+                or 'control' in shutter and not _pair(shutter['control']) or 'icon' in shutter and not _icon(shutter['icon'])):
+                raise ValueError('Invalid shutter geometry')
             shutter_ids.add(shutter['id'])
         for room in floor['rooms']:
             geometry={'fx','fy','fx2','fy2','rx','ry','rx2','ry2','feather'}
-            if (not isinstance(room,dict) or set(room)-({'id','name','nameEn','x','y','maskAsset','polygon','lightPolygon','led','demoOn'}|geometry)
+            if (not isinstance(room,dict) or set(room)-({'id','name','nameEn','x','y','maskAsset','polygon','lightPolygon','led','demoOn','icon','kind'}|geometry)
                 or not _key(room.get('id')) or room['id'] in room_ids or not _key(room.get('maskAsset'))
                 or not _text(room.get('name')) or 'nameEn' in room and not _text(room['nameEn'])
                 or not all(_pct(room.get(k)) for k in ('x','y')) or any(not _pct(room[k]) for k in (set(room)&geometry))
+                or 'icon' in room and not _icon(room['icon']) or 'kind' in room and not _kind(room['kind'])
                 or any(k in room and not _polygon(room[k]) for k in ('polygon','lightPolygon'))
                 or 'demoOn' in room and not isinstance(room['demoOn'],bool)
                 or 'led' in room and (not isinstance(room['led'],str) or len(room['led'])>400 or not re.fullmatch(r'M [\d.,]+(?: L [\d.,]+)+',room['led']))):
@@ -178,9 +212,9 @@ def validate_home(home):
         raise ValueError('Invalid assets')
     for asset in assets.values():
         _raster(asset)
-    if set(bindings)-{'cover','covers','shutters','lights','devices','scenes'} or 'cover' in bindings and not _entity(bindings['cover'],{'cover'}):
+    if set(bindings)-{'cover','covers','shutters','lights','devices','scenes','placements'} or 'cover' in bindings and not _entity(bindings['cover'],{'cover'}):
         raise ValueError('Invalid bindings')
-    for name,allowed,ids,limit in [('lights',{'light','switch'},room_ids,0),('covers',{'cover'},floor_ids,0),('shutters',{'cover'},shutter_ids,0),('devices',DOMAINS,room_ids,12),('scenes',{'scene'},floor_ids,8)]:
+    for name,allowed,ids,limit in [('lights',{'light','switch'},room_ids,0),('covers',{'cover'},floor_ids,0),('shutters',{'cover'},shutter_ids,0),('devices',DOMAINS,room_ids,12),('scenes',{'scene'},floor_ids,8),('placements',PLACEMENT_DOMAINS,placement_ids,0)]:
         items=bindings.get(name,{})
         if not isinstance(items,dict) or set(items)-ids:
             raise ValueError('Invalid binding location')

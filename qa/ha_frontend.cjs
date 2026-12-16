@@ -28,7 +28,7 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
           await p.goto(base+'/synthetic-fixture/permissions',{waitUntil:'domcontentloaded'});
           const editor=p.locator('genie-floorplan-editor');
           await editor.getByText('A Home Assistant administrator is required to edit this floorplan.').waitFor({timeout:12000});
-          A.equal(await editor.locator('#viewer-panel,.workspace-img img,#import-package,#export-package').count(),0);
+          A.equal(await editor.locator('#viewer-panel,.ve-plane img,#import-package,#export-package').count(),0);
           await p.goto(base+'/synthetic-fixture/imported-reader',{waitUntil:'domcontentloaded'});
           await card.getByText('You do not have permission to view this floorplan.').waitFor({timeout:12000});
         }else{
@@ -44,7 +44,7 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
           await p.screenshot({path:path.join(shots,'phase3-isolated-ha-native.png'),animations:'disabled'});
           await p.goto(base+'/synthetic-fixture/permissions',{waitUntil:'domcontentloaded'});
           const adminPanel=p.locator('genie-floorplan-editor');
-          await adminPanel.locator('#viewer-panel summary').click();
+          await adminPanel.locator('#ve-settings-button').click();await adminPanel.locator('#ve-package-settings summary').first().click();await adminPanel.locator('#viewer-panel summary').click();
           const permitted=adminPanel.getByRole('checkbox',{name:'Synthetic permitted member'});
           const denied=adminPanel.getByRole('checkbox',{name:'Synthetic denied member'});
           A(!(await permitted.isChecked())&&!(await denied.isChecked()));
@@ -62,13 +62,15 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
           await p.goto(base+'/synthetic-fixture/editor',{waitUntil:'domcontentloaded'});
           const e=p.locator('genie-floorplan-editor'), draw=e.locator('#draw');
           await e.getByRole('button',{name:'Add floor',exact:true}).click({timeout:12000});
-          await e.locator('#upload').setInputFiles(path.resolve(__dirname,'../art/genie-demo-main.png'));
+          await e.locator('#upload').setInputFiles(path.resolve(__dirname,'../art/genie-demo-main.png'));await e.locator('.ve-plane img').waitFor();await e.locator('#ve-add').click();
           await e.getByRole('button',{name:'Add room',exact:true}).click({timeout:5000});
           for(const [x,y] of [[.21,.24],[.56,.24],[.56,.65],[.21,.65]]){const b=await draw.boundingBox();await draw.click({position:{x:b.width*x,y:b.height*y}})}
           await e.getByRole('button',{name:'Apply shape'}).click();
+          await e.locator('#ve-settings-button').click();await e.locator('#ve-room-settings summary').first().click();await e.locator('#ve-close-settings').click();
+          const sheetToggle=e.locator('#ve-sheet');if(await sheetToggle.isVisible()&&(await sheetToggle.getAttribute('aria-expanded'))!=='true')await sheetToggle.click();
           await e.getByLabel('Room name').fill('Fictional room from HA editor');await e.getByLabel('Room name').press('Tab');
-          await e.getByLabel('Room light').selectOption('light.fixture');
-          await e.getByRole('button',{name:'Save locally'}).click();
+          await e.locator('#ve-settings-button').click();await e.getByLabel('Room light').selectOption('light.fixture');await e.locator('#ve-close-settings').click();
+          await e.locator('#save').click();
           await e.getByText('Saved to Home Assistant.',{exact:true}).waitFor({timeout:6000});
           await p.screenshot({path:path.join(shots,'phase4-isolated-ha-editor.png'),animations:'disabled'});
           await p.goto(base+'/synthetic-fixture/readback',{waitUntil:'domcontentloaded'});
@@ -77,18 +79,18 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
 
           await p.goto(base+'/synthetic-fixture/import-package',{waitUntil:'domcontentloaded'});
           const importer=p.locator('genie-floorplan-editor');
-          await importer.locator('#import-package').waitFor();
+          await importer.locator('#ve-settings-button').click();await importer.locator('#ve-package-settings > summary').click();await importer.locator('#import-package').waitFor();
           const bad={name:'invalid.home.json',mimeType:'application/json',buffer:Buffer.from('{"viewer_ids":["fictional"]}')};
           await importer.locator('#import-package').setInputFiles(bad);
           await importer.locator('#messages').getByText(/אינו חבילת/).waitFor();
           await importer.locator('#import-package').setInputFiles(input.import_path);
           await importer.locator('#cancel-package').click();
-          A.equal(await importer.locator('.workspace-img img').count(),0);
+          A.equal(await importer.locator('.ve-plane img').count(),0);
           await importer.locator('#import-package').setInputFiles(input.import_path);
           await p.screenshot({path:path.join(shots,'v012-import-confirmation-he.png'),animations:'disabled'});
           await importer.locator('#use-package').click();
-          await importer.locator('.workspace-img img').evaluate(x=>x.decode());
-          A.equal(await importer.locator('#editor-shutter-boxes rect').count(),2);
+          await importer.locator('.ve-plane img').evaluate(x=>x.decode());
+          A.equal(await importer.locator('[data-row^="shade:"][data-what=control]').count(),2);await importer.locator('#ve-close-settings').click();await importer.locator('#ve-settings-button').click();await importer.locator('#ve-floor-settings > summary').click();
           await p.setViewportSize({width:390,height:760});
           await importer.locator('[data-edit-shutter="west-shutter"] summary').click();
           A(await importer.locator('.options :is(input,select,button,summary)').evaluateAll(es=>es.filter(e=>e.offsetWidth).every(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1})));
@@ -101,7 +103,7 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
           const source=JSON.parse(fs.readFileSync(input.import_path,'utf8'));
           A.deepEqual(exported.scene,source.scene);A.deepEqual(exported.assets,source.assets);A.deepEqual(exported.bindings.shutters,source.bindings.shutters);
           A(!Object.hasOwn(exported,'viewer_ids')&&!Object.hasOwn(exported,'revision'));
-          await importer.locator('#save').click();await importer.getByText('השינויים נשמרו ב־Home Assistant.',{exact:true}).waitFor();
+          await importer.locator('#ve-close-settings').click();await importer.locator('#save').click();await importer.getByText('השינויים נשמרו ב־Home Assistant.',{exact:true}).waitFor();
           await p.goto(base+'/synthetic-fixture/imported-reader',{waitUntil:'domcontentloaded'});
           const reader=p.locator('genie-floorplan');
           const west=reader.getByRole('button',{name:'West shutter',exact:true}),east=reader.getByRole('button',{name:'East shutter',exact:true});
