@@ -112,7 +112,7 @@ const shots=process.env.GENIE_QA_SHOTS||path.resolve(__dirname,'../qa-output');f
           A.deepEqual(await reader.locator('.gc-slat').evaluateAll(a=>a.map(x=>x.style.getPropertyValue('--gc-closure'))),['0','1']);
           await reader.locator('#gc-stop').click();await value.getByText('100%',{exact:true}).waitFor();
           const slider=reader.getByRole('slider',{name:'Open position'});
-          await slider.focus();await slider.press('ArrowLeft');await value.getByText('99%',{exact:true}).waitFor();
+          await slider.focus();await slider.press('ArrowDown');await value.getByText('99%',{exact:true}).waitFor();
           await p.screenshot({path:path.join(shots,'compact-native-shutter-en.png'),animations:'disabled'});
           await p.setViewportSize({width:390,height:844});
           A(await reader.locator('#gc-dialog').evaluate(x=>x.scrollWidth<=x.clientWidth));

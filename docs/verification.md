@@ -43,3 +43,9 @@ The illustrations, device names and states in these captures are synthetic. The 
 - [Phone shutter controls](screens/compact-shutter.png)
 
 Run `node qa/compact-card.cjs` against the near-edge shutter fixture. Run with `GENIE_CANONICAL_ART=1` to test and capture shutters at the illustrated windows. Both exercise the Hebrew interface at four sizes.
+
+### Vertical shutter position
+
+The shutter detail uses open/stop/close icons and a window graphic. Moving the handle upward reveals the glass; the position is the percentage open. Position is previewed locally during a drag and sent once on release. Opening the dialog sends nothing. An entity without a reported percentage does not get a made-up reading.
+
+Fictional home screenshots: [desktop](screens/shutter-desktop.png), [tablet](screens/shutter-tablet.png), [phone](screens/shutter-phone.png). For interaction precedents, see [Home Assistant cover controls](https://contributors.home-assistant.io/design/more-info/cover/), [Tiledash's window covering widget](https://tiledash.app/docs/widgets/cover-position), and [Sebastian Metel's draggable blind design](https://dribbble.com/shots/4269102-Blinds-2). All graphics in this card are original.

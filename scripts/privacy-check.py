@@ -7,6 +7,9 @@ import subprocess
 import sys
 
 PINNED_RASTERS = {
+    'docs/screens/shutter-desktop.png': 'e9119b075ea67ad548c67e67512c5dcc205af4e6567ba47dab1979bdd6d7694b',
+    'docs/screens/shutter-phone.png': '77fee9cb1c9086cb882156631cee1f168de380b202e9fa457cdaeacb8490d7b5',
+    'docs/screens/shutter-tablet.png': 'a64123f33529040f727d880e44532d3a00b5ac25d07b629debea7a40db198dce',
     'docs/screens/compact-desktop.png': '1453494172b0f09a344cc79721dce8c5b6fd5efef86dfc193014e231e2bae020',
     'docs/screens/compact-phone.png': 'f4619f3837e4569e92908e73cdd99d2d1849cf3e3a44478f3f829e04b5f56c77',
     'docs/screens/compact-shutter.png': '6e1f62c3e4ea96c69a2454946b0d402d87b5eb8db2c22f6b34088a6d9edce62f',

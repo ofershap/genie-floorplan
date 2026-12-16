@@ -51,6 +51,19 @@ states['scene.demo_morning']=state('unknown','בוקר טוב');states['scene.de
   for(const a of ['open','stop','close'])await $(`#gc-${a}`).click();
   await $('#gc-cover-range').focus();await p.keyboard.press('End');
   assert.deepEqual(await p.evaluate(()=>fixtureQA.calls.map(([d,s,p])=>[d,s,p.entity_id,p.position])),[['cover','open_cover','cover.demo_west',undefined],['cover','stop_cover','cover.demo_west',undefined],['cover','close_cover','cover.demo_west',undefined],['cover','set_cover_position','cover.demo_west',100]]);
+  assert.equal(await $('#gc-range-value').innerText(),'68%');
+  for(const [key,position] of [['ArrowUp',69],['ArrowDown',67],['Home',0]]){await p.keyboard.press(key);assert.deepEqual(await p.evaluate(()=>fixtureQA.calls.at(-1)),['cover','set_cover_position',{entity_id:'cover.demo_west',position}]);}
+  assert.deepEqual(await $('.gc-cover-actions button').evaluateAll(el=>el.map(x=>[x.id,x.getAttribute('aria-label'),x.querySelector('svg')!==null])),[['gc-open','פתח',true],['gc-stop','עצור',true],['gc-close','סגור',true]]);
+  const ordered=await $('.gc-cover-actions button').evaluateAll(el=>el.map(x=>x.getBoundingClientRect().x));assert(ordered[0]>ordered[1]&&ordered[1]>ordered[2]);
+  const slider=$('#gc-cover-range'), box=await slider.boundingBox(), x=box.x+box.width/2;
+  await p.mouse.move(x,box.y+box.height*.34);await p.mouse.down();await p.mouse.move(x,box.y+box.height*.22,{steps:3});
+  const proposed=Number((await $('#gc-range-value').innerText()).slice(0,-1));assert(proposed>68&&proposed<100,`drag up should reveal the window: ${proposed}`);
+  assert.equal(await p.evaluate(()=>fixtureQA.calls.length),7);await p.mouse.up();
+  assert.deepEqual(await p.evaluate(()=>fixtureQA.calls.at(-1)),['cover','set_cover_position',{entity_id:'cover.demo_west',position:proposed}]);
+  assert.equal(await $('#gc-range-value').innerText(),'68%');
+  await p.evaluate(()=>{delete fixtureQA.h.states['cover.demo_west'].attributes.current_position;fixtureQA.update();});
+  await card.getByText('אחוז הפתיחה לא ידוע',{exact:true}).waitFor();assert.equal(await slider.count(),0);assert.equal(await $('#gc-open').count(),1);
+  await p.evaluate(()=>{fixtureQA.h.states['cover.demo_west'].attributes.current_position=68;fixtureQA.update();});
   await p.keyboard.press('Escape');await $('#gc-dialog').waitFor({state:'hidden'});
   await $('[data-open=cover]').nth(1).click();assert.equal(await $('#gc-panel-content p').first().innerText(),'לא זמין');assert.equal(await $('[data-cover-action]').count(),0);await $('#gc-dismiss').click();
   await $('#gc-more').click();await $('[data-open=loose]').click();assert.equal(await $('#gc-dialog-label').innerText(),'תריס ללא מיקום');assert.equal(await $('#gc-stop').count(),0);assert.equal(await $('#gc-cover-range').count(),0);await $('#gc-dismiss').click();
