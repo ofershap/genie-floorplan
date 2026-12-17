@@ -8,6 +8,8 @@ const isRecord = value => value && typeof value==='object'&&!Array.isArray(value
 const entityDomain = id => typeof id==='string'&&GENIE_ENTITY.test(id)?id.split('.')[0]:null;
 const live = value => typeof value?.state==='string'&&!['unknown','unavailable'].includes(value.state);
 const sceneReady = value => typeof value?.state==='string'&&value.state!=='unavailable';
+// Power/operation is decided from raw HA states, never from translated labels.
+const HA_MARKER_ACTIVE = {light:['on'],switch:['on'],fan:['on'],climate:['heat','cool','heat_cool','auto','dry','fan_only'],media_player:['on','playing','buffering'],vacuum:['cleaning','returning'],camera:['streaming','recording']};
 const localHomeName = value => typeof value==='string'?value.trim().slice(0,100):'';
 const percent = value => Number.isFinite(value)?Math.max(0,Math.min(100,Math.round(value))):null;
 
@@ -82,7 +84,8 @@ class GenieFloorplan extends HTMLElement {
     try{state=live(value)&&he===Boolean(nativeLang)?this._hass.formatEntityState?.(value):null}catch{}
     if(live(value)&&he&&!['sensor'].includes(entityDomain(id))&&(!state||state===value.state)&&Object.hasOwn(HA_HE_STATES,value.state))state=HA_HE_STATES[value.state];
     if(!state&&live(value)){const unit=value?.attributes?.unit_of_measurement;state=value.state+(typeof unit==='string'&&unit?' '+unit:'')}
-    return {name:typeof name==='string'&&name?name.slice(0,150):id, state:String(state??'').slice(0,120), available:live(value), domain:entityDomain(id)};
+    const domain=entityDomain(id);
+    return {name:typeof name==='string'&&name?name.slice(0,150):id, state:String(state??'').slice(0,120), available:live(value), domain, active:HA_MARKER_ACTIVE[domain]?.includes(value?.state)??false};
   }
   async _more(id){if(!live(this._entity(id))||!this._canAct())return;const generation=this._generation;await this._dashboard?.closeFullscreen();if(generation===this._generation&&this._canAct())this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));}
   _canAct(){return this._hass?.connected!==false&&!!(this._synthetic||this._dashboard&&this._session?.user===this._hass?.user?.id)}
