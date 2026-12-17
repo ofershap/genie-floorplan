@@ -12,6 +12,7 @@ from homeassistant import loader
 from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
 from homeassistant.bootstrap import async_from_config_dict
 from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_CALL_SERVICE
 from write_synthetic_home import fixture, shutter_fixture
 from ha_cover_fixture import add_fixture_covers
 
@@ -105,7 +106,24 @@ async def run(directory):
         h.states.async_set('lock.fixture', 'locked', {'friendly_name': 'Synthetic entry lock', 'supported_features': 0})
         h.states.async_set('light.fixture', 'on', {'friendly_name': 'Synthetic light', 'brightness': 180, 'supported_color_modes': ['brightness']})
         h.states.async_set('sensor.fixture', '21', {'friendly_name': 'Synthetic sensor', 'unit_of_measurement': '°C'})
+        light_toggles = []
+        async def toggle_fixture_light(call):
+            assert call.data['entity_id'] == 'light.fixture'
+            prev = h.states.get('light.fixture')
+            light_toggles.append(prev.state)
+            h.states.async_set('light.fixture', 'off' if prev.state == 'on' else 'on', prev.attributes)
+        h.services.async_register('light', 'toggle', toggle_fixture_light)
+        h.states.async_set('light.fixture_probe', 'off', {'friendly_name': 'Synthetic inventory test light'})
+        probe_actions = []
+        async def fixture_probe(call):
+            assert call.data['entity_id'] == 'light.fixture_probe'
+            probe_actions.append(call.service)
+            h.states.async_set('light.fixture_probe', 'on' if call.service == 'turn_on' else 'off', {'friendly_name': 'Synthetic inventory test light'})
+        h.services.async_register('light', 'turn_on', fixture_probe)
+        h.services.async_register('light', 'turn_off', fixture_probe)
         await add_fixture_covers(h)
+        cover_actions = []
+        h.bus.async_listen(EVENT_CALL_SERVICE, lambda event: cover_actions.append(event.data['service']) if event.data.get('domain') == 'cover' else None)
         await h.async_start()
         await h.async_block_till_done()
         base = f'http://127.0.0.1:{port}'
@@ -117,6 +135,9 @@ async def run(directory):
         await asyncio.wait_for(runner.communicate(json.dumps(args).encode()), timeout=120)
         if runner.returncode:
             raise SystemExit(runner.returncode)
+        assert light_toggles == ['on', 'off']
+        assert probe_actions == ['turn_on', 'turn_off']
+        assert cover_actions == ['close_cover', 'open_cover', 'stop_cover', 'set_cover_position'], cover_actions
         shared=json.loads((homes/'example.json').read_text());assert shared['viewer_ids']==[member.id]
         saved=json.loads((homes/'edited-fixture.json').read_text())
         assert saved['scene']['floors'][0]['rooms'][0]['name']=='Fictional room from HA editor'

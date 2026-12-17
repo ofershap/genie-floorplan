@@ -54,7 +54,7 @@ function parseScene(scene, assets) {
 // Shared natural-light compositor for the Home Assistant card and editor preview.
 function genieMask(id,asset){
   const n=document.createElement('span');n.className='gc-light';n.dataset.roomMask=id;
-  n.style.setProperty('--gc-mask',`url(${asset})`);n.append(document.createElement('i'),document.createElement('i'));return n;
+  n._genieMaskAsset=asset;n.style.setProperty('--gc-mask',`url(${asset})`);n.append(document.createElement('i'),document.createElement('i'));return n;
 }
 function geniePaintMask(n,state,rgb){
   n.dataset.lightState=state;

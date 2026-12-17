@@ -22,9 +22,9 @@ for floor in scene['floors']:
         layer=Image.new('RGBA',mask.size); layer.putalpha(mask.filter(ImageFilter.GaussianBlur(room.get('feather',.85))))
         inline(room['maskAsset'],layer,'PNG',optimize=True)
 fixture = json.dumps({'scene':scene,'assets':assets}, ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
-source = (root/'src/preview.template.html').read_text()
+source = (root/'src/preview.template.html').read_text().replace('</style>', (root/'src/natural-light.css').read_text()+'</style>',1)
 (root/'dist/genie-floorplan-demo.js').write_text("const EXAMPLE="+fixture+";\ncustomElements.whenDefined('genie-floorplan').then(()=>{if(customElements.get('genie-floorplan-demo'))return;const Base=customElements.get('genie-floorplan');class Demo extends Base{setConfig(config){this._setSynthetic(config,EXAMPLE)}}customElements.define('genie-floorplan-demo',Demo);});\n")
-modules='\n'.join((root/'src'/n).read_text() for n in ('scene.js','dashboard.js'))
+modules='\n'.join((root/'src'/n).read_text() for n in ('scene.js','shadows.js','dashboard.js'))
 output = root/'handoff/current-preview.html'
 script='\n'+modules+'\nconst fixture='+fixture+';\nmountDashboard(document,fixture);\n'
 script_digest=base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
