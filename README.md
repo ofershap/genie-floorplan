@@ -17,6 +17,12 @@
 2. **Install it.** Add the project as a custom **Integration** in HACS, or [install it manually](docs/ha-local.md). Use Home Assistant 2026.12.2 or later.
 3. **Add your cards.** Register `/genie-floorplan/card.js`, then [add the reader and editor](docs/ha-local.md#visual-editor) with the same `home` ID. Start with the fictional example.
 
+## Watch: edit your first floor
+
+This one-minute Hebrew walkthrough starts with an empty map and ends with a working dashboard.
+
+https://github.com/user-attachments/assets/2d4558e5-93b9-4ffe-8424-ebb949a220ff
+
 ## Try the demo
 
 Open the [live demo](https://ofershap.github.io/genie-floorplan/) or download [the standalone demo](handoff/wall-tablet-preview.html). The house is fictional. Change floors, switch lights, adjust brightness and color, and try floor scenes without installing Home Assistant. Try Full screen or Wall tablet mode from the display settings. Only display preferences are saved in this browser. No data leaves the demo, and controls cannot operate real devices.
