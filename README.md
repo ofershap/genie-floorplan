@@ -19,9 +19,9 @@
 
 ## Watch: edit your first floor
 
-Start with an empty map and build a working dashboard in about a minute. English narration, Hebrew interface. [Watch with Hebrew narration](README.he.md).
+Start with an empty map and build a working dashboard in about a minute. English narration and interface. [Watch with Hebrew narration](README.he.md).
 
-https://github.com/user-attachments/assets/99bbce1f-4ac7-4f60-8ae4-ec200360f28d
+https://github.com/user-attachments/assets/584ab8f2-7523-4e9a-a0a9-dba14e5f279d
 
 ## Try the demo
 
