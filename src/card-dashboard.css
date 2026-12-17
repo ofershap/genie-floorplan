@@ -66,6 +66,13 @@
 .gc-shade-line{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.gc-shade-line line{stroke-linecap:round}.gc-shade-base{stroke:#c6f6e4ab;stroke-width:6}.gc-shade-fill{stroke:#233333;stroke-width:4}.gc-shade-line[data-known=false] .gc-shade-base{stroke-dasharray:3 4;opacity:.6}.gc-fan-effect{position:absolute;left:var(--gx);top:var(--gy);transform:translate(-50%,-50%);pointer-events:none}.gc-fan-effect{width:34px;height:34px;display:grid;place-items:center;color:#b9f9e8;background:#163132bc;border-radius:50%;box-shadow:0 0 0 1px #a3f3df6b}.gc-fan-effect svg{width:23px;height:23px}@media(prefers-reduced-motion:no-preference){.gc-fan-effect svg{animation:gc-spin 1.5s linear infinite}@keyframes gc-spin{to{transform:rotate(360deg)}}}
 /* Match the lighter editor markers without moving or shrinking the tap targets. */
 .gc .gc-marker::before,.gc .gc-marker>svg{transform:scale(var(--gc-marker-scale,.9))}
+.gc .gc-fan-badge{position:absolute;top:3px;right:3px;display:grid;place-items:center;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:var(--genie-lit-disc);color:var(--genie-lit-glyph);border:1px solid var(--genie-lit-glyph);pointer-events:none}
+.gc .gc-fan-badge svg{width:10px;height:10px}
+@media(prefers-reduced-motion:no-preference){
+  .gc .gc-marker.is-spinning-fan>svg{animation:gc-spin-marker 1.5s linear infinite}
+  .gc .gc-fan-badge svg{animation:gc-spin 1.5s linear infinite}
+  @keyframes gc-spin-marker{from{transform:scale(var(--gc-marker-scale,.9)) rotate(0turn)}to{transform:scale(var(--gc-marker-scale,.9)) rotate(1turn)}}
+}
 /* Wall and expanded layouts use real available dimensions. The image plane stays put when bars fade. */
 .gc[data-gc-wall],.gc[data-gc-view=native],.gc[data-gc-view=viewport]{height:var(--genie-wall-height,var(--gc-available-height,100dvh));max-height:none;min-height:0;width:100%;border:0;border-radius:0;grid-template-rows:minmax(0,1fr);background:#131517;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .gc[data-gc-view=native],.gc[data-gc-view=viewport]{width:100%;height:100%;max-width:none;max-height:none}

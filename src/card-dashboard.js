@@ -39,7 +39,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   const c=GENIE_CARD_COPY[language]||GENIE_CARD_COPY.en, locale=language==='he'?'he-IL':'en-GB';
   const shell=$('gc-home').closest('main'), stage=$('gc-stage'), plane=$('gc-plane'), art=$('art'), dialog=$('gc-dialog');
   const controls=new AbortController(), on=(el,event,fn)=>el.addEventListener(event,fn,{signal:controls.signal});
-  let floor=0, category='lights', state={}, panel=null, opener=null, last='', panelMarkup='', snapshotKey='', noticeTimer=0, drawing=false, changesPending=false, pendingCoverPosition=null, pressedLight=null, lightClick=null, overlayFloor=null;
+  let floor=0, category='lights', state={}, panel=null, opener=null, last='', panelMarkup='', snapshotKey='', noticeTimer=0, drawing=false, changesPending=false, pendingCoverPosition=null, pressedLight=null, lightClick=null, overlayFloor=null, markerMarkup='', effectMarkup='';
   shell.lang=language;shell.dir=language==='he'?'rtl':'ltr';$('gc-home').textContent=homeName||c.home;
   $('gc-more').ariaLabel=c.options;$('gc-dismiss').ariaLabel=c.dismiss;$('gc-floors').ariaLabel=c.floor;
   const current=()=>floors[floor], itemName=(o,key)=>language==='en'&&o[`${key}En`]?o[`${key}En`]:o[key];
@@ -91,8 +91,13 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   const categoryButtons=()=>categories().map(k=>button(c[k],`class="gc-choice" data-category="${k}" aria-pressed="${category===k}"`,esc(c[k]))).join('');
   const point=(x,y)=>`--gx:${x}%;--gy:${y}%`;
   const fanEffect=(x,y)=>`<span class="gc-fan-effect" style="${point(x,y)}">${icon('fan')}</span>`;
-  function placementEffect(p){const s=state.placements?.[p.id];if(!state.online||!s?.available||!s.on)return '';if(s.kind==='fan')return fanEffect(...p.effect);return '';}
-  const marker=(name,kind,pos,open,key,visual='',extra='')=>button(name,`class="gc-marker ${visual}" style="${pos}" data-open="${open}" data-key="${key}" aria-label="${esc(name)}" ${extra||`aria-haspopup="dialog" title="${esc(name)}"`}`,icon(kind));
+  const isFan=s=>s?.kind==='fan'||s?.domain==='fan';
+  const fanOn=s=>state.online&&s?.available&&s.on&&isFan(s);
+  const deviceFanEffect=(s,x,y,fx,fy)=>fanOn(s)&&(x!==fx||y!==fy)?fanEffect(fx,fy):'';
+  const powered=(s,on)=>!state.online||!s.available?'is-unavailable':on?'is-on':'';
+  const fanClass=(fan,glyph)=>fan&&glyph==='fan'?' is-spinning-fan':'';
+  const markerGlyph=(glyph,fan)=>icon(glyph)+(fan&&glyph!=='fan'?`<span class="gc-fan-badge" aria-hidden="true">${icon('fan')}</span>`:'');
+  const marker=(name,kind,pos,open,key,visual='',extra='',fan=false)=>button(name,`class="gc-marker ${visual}${fanClass(fan,kind)}" style="${pos}" data-open="${open}" data-key="${key}" aria-label="${esc(name)}" ${extra||`aria-haspopup="dialog" title="${esc(name)}"`}`,markerGlyph(kind,fan));
   const nameHint=name=>`${name}: ${c.holdHelp}`;
   const advanced=s=>Boolean(s&&(s.dimmer||s.rgb||s.devices?.length));
   function renderRoomLights(f){
@@ -137,6 +142,35 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     $('gc-dialog-label').textContent=heading;
     if(panelMarkup!==html){panelMarkup=html;content.innerHTML=html;if(previous&&$(previous))$(previous).focus({preventScroll:true});}
   }
+  function renderMarkers(f){
+    if(category!=='lights'){
+      const domain=category==='climate'?'climate':'media_player';
+      return f.rooms.map((r,i)=>{
+        const matches=state.rooms?.[r.id]?.devices.filter(d=>d.domain===domain)||[];
+        if(!matches.length)return '';
+        return marker(itemName(r,'name'),category,point(r.x,r.y),category,i,
+          powered({available:matches.some(d=>d.available)},matches.some(d=>d.available&&d.active)));
+      }).join('');
+    }
+    const rooms=f.rooms.map((r,i)=>{
+      const x=state.rooms?.[r.id];if(!x?.configured)return '';
+      const name=itemName(r,'name'), canUse=state.online&&x.available, hasAdvanced=advanced(x);
+      return marker(name,r.icon||(isFan(x)?'fan':'light'),point(r.x,r.y),'room',i,powered(x,x.on),
+        `data-tap-light aria-pressed="${canUse&&x.on===true}" aria-disabled="${!canUse}" title="${esc(hasAdvanced?nameHint(name):name)}" ${hasAdvanced?'aria-haspopup="dialog" aria-keyshortcuts="Shift+F10 Alt+Enter"':''}`,fanOn(x));
+    }).join('');
+    const shutters=placed().map((s,i)=>{
+      const x=state.shutters[s.id];
+      return marker(itemName(s,'name'),s.icon||'shade',point(...genieShutterControl(s)),'cover',i,
+        active(x)&&state.online?'is-open':!state.online||!x.ready?'is-unavailable':'');
+    }).join('');
+    const placements=f.placements.map((p,i)=>{
+      const x=state.placements?.[p.id];if(!x)return '';
+      const canUse=state.online&&x.available, fan=fanOn(x);
+      const visual=powered(x,x.active)|| (canUse&&x.domain==='binary_sensor'&&x.on?'is-open':'');
+      return button(p.name,`class="gc-marker ${visual}${fanClass(fan,p.icon)}" data-placement="${i}" ${['light','switch','fan'].includes(x.domain)?`data-tap-light aria-pressed="${canUse&&x.on===true}" ${x.advanced?'aria-haspopup="dialog" aria-keyshortcuts="Shift+F10 Alt+Enter"':''}`:''} style="${point(p.x,p.y)}" aria-label="${esc(p.name)}" title="${esc(x.advanced?nameHint(p.name):p.name)}" ${canUse?'':'disabled'}`,markerGlyph(p.icon,fan));
+    }).join('');
+    return rooms+shutters+placements;
+  }
   function render(){
     const f=current(), focused=root.activeElement?.dataset||{};
     if(!categories().includes(category))category='lights';
@@ -146,15 +180,20 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     if(last!==f.id){last=f.id;art.src=f.src;art.alt=itemName(f,'label');stage.setAttribute('aria-label',art.alt);}
     $('gc-floors').innerHTML=floors.map((x,i)=>button(itemName(x,'label'),`data-floor="${i}" aria-label="${esc(itemName(x,'label'))}" aria-current="${i===floor?'true':'false'}" title="${esc(itemName(x,'label'))}"`,String(i+1))).join('')+button(c.floor,`class="gc-rail-menu" data-open="floors" aria-haspopup="dialog" aria-label="${esc(c.floor)}" title="${esc(c.floor)}"`,icon('floor')+`<bdi>${floor+1}</bdi>`);
     renderRoomLights(f);
-    $('gc-effects').innerHTML=f.rooms.map(r=>{const s=state.rooms?.[r.id];return state.online&&s?.available&&s.on&&s.kind==='fan'?fanEffect(r.fx??r.x,r.fy??r.y):'';}).join('')+f.placements.map(placementEffect).join('');
+    const effects=f.rooms.map(r=>deviceFanEffect(state.rooms?.[r.id],r.x,r.y,r.fx??r.x,r.fy??r.y)).join('')+
+      f.placements.map(p=>deviceFanEffect(state.placements?.[p.id],p.x,p.y,...p.effect)).join('');
+    if(effectMarkup!==effects){effectMarkup=effects;$('gc-effects').innerHTML=effects;}
     $('gc-shutters').innerHTML=placed().map(s=>{const x=state.shutters[s.id], known=state.online&&x.ready&&x.position!==null;if(s.endpoints){const [[x1,y1],[x2,y2]]=s.endpoints, line=`x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" vector-effect="non-scaling-stroke"`;return `<svg class="gc-shade-line" data-known="${known}" viewBox="0 0 100 100" preserveAspectRatio="none"><line ${line} class="gc-shade-base"/><line ${line} class="gc-shade-fill" pathLength="100" stroke-dasharray="${known?100-x.position:0} 100"/></svg>`;}return `<span class="gc-slat" data-known="${known}" style="${point(s.x,s.y)};width:${s.width}%;height:${s.height}%;--gc-closure:${known?1-x.position/100:0}"></span>`}).join('');
-    $('gc-targets').innerHTML=category==='lights'?f.rooms.map((r,i)=>{const x=state.rooms?.[r.id];return x?.configured?marker(itemName(r,'name'),r.icon||(x.kind==='fan'?'fan':'light'),point(r.x,r.y),'room',i,state.online&&x.available?(x.on?(x.kind==='fan'?'is-open':'is-on'):''):'is-unavailable',`data-tap-light aria-pressed="${state.online&&x.available&&x.on===true}" aria-disabled="${!state.online||!x.available}" title="${esc(advanced(x)?nameHint(itemName(r,'name')):itemName(r,'name'))}" ${advanced(x)?'aria-haspopup="dialog" aria-keyshortcuts="Shift+F10 Alt+Enter"':''}`):''}).join('')+placed().map((s,i)=>{const x=state.shutters[s.id];return marker(itemName(s,'name'),s.icon||'shade',point(...genieShutterControl(s)),'cover',i,active(x)&&state.online?'is-open':!state.online||!x.ready?'is-unavailable':'')}).join('')+f.placements.map((p,i)=>{const x=state.placements?.[p.id];if(!x)return '';return button(p.name,`class="gc-marker ${!state.online||!x.available?'is-unavailable':x.on&&x.kind==='light'?'is-on':x.on?'is-open':''}" data-placement="${i}" ${['light','switch','fan'].includes(x.domain)?`data-tap-light aria-pressed="${x.on===true}" ${x.advanced?'aria-haspopup="dialog" aria-keyshortcuts="Shift+F10 Alt+Enter"':''}`:''} style="${point(p.x,p.y)}" aria-label="${esc(p.name)}" title="${esc(x.advanced?nameHint(p.name):p.name)}" ${state.online&&x.available?'':'disabled'}`,icon(p.icon));}).join(''):f.rooms.map((r,i)=>{const matches=state.rooms?.[r.id]?.devices.filter(d=>d.domain===(category==='climate'?'climate':'media_player'))||[];return matches.length?marker(itemName(r,'name'),category,point(r.x,r.y),category,i,matches.every(x=>!x.available)||!state.online?'is-unavailable':''):''}).join('');
+    // Passive updates that do not change a marker must not restart its rotation.
+    const markers=renderMarkers(f);
+    if(markerMarkup!==markers){markerMarkup=markers;$('gc-targets').innerHTML=markers;}
     const footer=$('gc-bottom'), scenes=state.scenes?.[f.id]||[];footer.hidden=!scenes.length;footer.ariaLabel=c.scenes;
     footer.innerHTML=scenes.map((s,i)=>button(s.name,`data-scene="${i}" ${s.available&&state.online?'':'disabled'}`,icon('scene')+esc(s.name))).join('');
     if(dialog.open&&panel?.kind!=='display')renderPanel();fit();
     if(!dialog.open){
       if(focused.floor!==undefined)$('gc-floors').querySelector($('gc-floors').classList.contains('gc-compact-rail')?'.gc-rail-menu':`[data-floor="${focused.floor}"]`)?.focus({preventScroll:true});
       else if(focused.open&&focused.key!==undefined)$('gc-targets').querySelector(`[data-open="${focused.open}"][data-key="${focused.key}"]`)?.focus({preventScroll:true});
+      else if(focused.placement!==undefined)$('gc-targets').querySelector(`[data-placement="${focused.placement}"]`)?.focus({preventScroll:true});
       else if(focused.category)$('gc-categories').querySelector(`[data-category="${focused.category}"]`)?.focus({preventScroll:true});
     }
   }
