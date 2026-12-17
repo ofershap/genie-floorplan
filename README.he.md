@@ -1,10 +1,10 @@
 <div dir="rtl" lang="he">
 
-# ג׳יני פלורפלן
+# בית חכם בתלת מימד
 
 [English](README.md) · [הדגמה חיה](https://ofershap.github.io/genie-floorplan/) · [התקנה ב־Home Assistant](docs/ha-local.md) · [הערות HACS](docs/hacs-install.md) · [הגדרת טאבלט קיר](docs/wall-tablet.md)
 
-**הפכו את Home Assistant לדשבורד בית אינטראקטיבי בסגנון תלת־ממד בעזרת סוכן AI.** התחילו מתוכנית קומה ותמונות חדרים. הסוכן יעזור לבנות את המפה, וג׳יני יפעיל אותה מקומית. החדרים נדלקים על המפה, התריסים נפתחים ונסגרים לפי מצבם ב־Home Assistant, וכל הקומות מופיעות בדשבורד אחד. העורך והתצוגה עובדים בעברית ובאנגלית.
+**הפכו את Home Assistant לדשבורד בית אינטראקטיבי בסגנון תלת־ממד בעזרת סוכן AI.** התחילו מתוכנית קומה ותמונות חדרים. הסוכן יעזור לבנות את המפה, והתצוגה תפעל מקומית. החדרים נדלקים על המפה, התריסים נפתחים ונסגרים לפי מצבם ב־Home Assistant, וכל הקומות מופיעות בדשבורד אחד. העורך והתצוגה עובדים בעברית ובאנגלית.
 
 [![Build your home with AI](https://img.shields.io/badge/Build%20your%20home%20with%20AI-Setup%20guide-137C73?style=for-the-badge)](AI-SETUP.md)
 
