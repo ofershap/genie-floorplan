@@ -98,7 +98,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   function renderRoomLights(f){
     const layer=$('gc-lights');
     if(overlayFloor!==f.id){overlayFloor=f.id;layer.replaceChildren(...f.rooms.map(r=>genieMask(r.id,r.mask)));}
-    [...layer.children].forEach((n,i)=>{const s=state.rooms?.[f.rooms[i].id];const known=state.online&&s?.available&&s.kind!=='fan';geniePaintMask(n,known?(s.on?'on':'off'):'unknown',s?.rgb?s.actualRgb:null);});
+    [...layer.querySelectorAll('[data-room-mask]')].forEach((n,i)=>{const s=state.rooms?.[f.rooms[i].id];const known=state.online&&s?.available&&s.kind!=='fan';geniePaintMask(n,known?(s.on?'on':'off'):'unknown',s?.rgb?s.actualRgb:null);});genieShadows(layer);
   }
   function coverText(x){if(!state.online||!x?.ready)return c.absent;const s=c.states[x.state]||c.unknown;return x.position===null?s:`${s} · ${x.position}%`}
   function open(next,source){

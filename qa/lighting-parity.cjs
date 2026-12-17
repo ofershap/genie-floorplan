@@ -23,10 +23,10 @@ f.bindings={lights:{lounge:'light.fixture_lounge',kitchen:'light.fixture_kitchen
  await p.evaluate(()=>{document.querySelector('genie-floorplan').style.display='none';document.querySelector('genie-floorplan-editor').style.display='block';scrollTo(0,0);});
  await editor.locator('.ve-plane img').evaluate(i=>i.decode());await editor.locator('#ve-sim').click();
  await p.waitForFunction(()=>{const e=document.querySelector('genie-floorplan-editor').shadowRoot.querySelector('[data-room-mask=kitchen] i');return getComputedStyle(e).opacity==='0.5';});
- A.deepEqual(await states(editor),expected);A.deepEqual(expected.lounge,['on','off','','0','0','0.35s']);A.deepEqual(expected.kitchen,['off','off','','0.5','0','0.35s']);A.equal(expected.dining[2],'rgb(36 75 211)');
+ A.deepEqual(await states(editor),Object.fromEntries(Object.entries(expected).filter(([id])=>Object.hasOwn(f.bindings.lights,id))));A.deepEqual(expected.lounge,['on','off','','0','0','0.35s']);A.deepEqual(expected.kitchen,['off','off','','0.5','0','0.35s']);A.equal(expected.dining[2],'rgb(36 75 211)');
  const er=id=>editor.locator(`[data-row="room:${id}"][data-what=control]`);
  A.deepEqual(await colors(er('lounge')),readerOn);A.deepEqual(await colors(er('dining')),readerOn);A.notDeepEqual(await colors(er('kitchen')),readerOn);
- A.equal(await er('kitchen').getAttribute('data-sim-light'),'off');A.equal(await er('garden').getAttribute('data-sim-light'),'unknown');
+ A.equal(await er('kitchen').getAttribute('data-sim-light'),'off');A.equal(await er('garden').count(),0);
  await p.screenshot({path:path.join(shots,'parity-editor.png')});
  const control=editor.locator('[data-row="room:lounge"][data-what=control]');await control.click();
  const toggle=editor.locator('#ve-sim-switch');if(!await toggle.isVisible())await editor.locator('#ve-sheet').click();await toggle.click();

@@ -4,7 +4,7 @@ const UI={
  en:{title:'Home floorplan',eyebrow:'Genie · Preview',ha:'Genie · Home Assistant',local:'Offline demo',connected:'Connected to Home Assistant',disconnected:'No entities available',language:'עברית',list:'View mode',overview:'Overview',detail:'Lights and shades',map:'Floor map',floor:'Choose floor',art:'Floor illustration',rooms:'All rooms on this floor',controls:'Selected room controls',scene:'Lighting presets for this floor',onScene:'Floor lights on',evening:'Evening',offScene:'Floor lights off',applied:'Floor lighting preset applied',disclaimer:'Fictional home. No connection to real devices.',reconnect:'Restore connection',disconnect:'Simulate disconnect',reset:'Reset demo',resetDone:'Demo reset',missing:'Unavailable',on:'On',off:'Off',count:(on,total)=>`Lights on: ${on} of ${total}`,faults:(n)=>` · Unavailable: ${n}`,noData:'No data available right now.',powerOnly:'This device supports on and off only.',brightness:'Brightness',colors:'Light color',gold:'Warm',pink:'Pink',blue:'Blue',cover:'Shade',coverDetails:'Details',coverAction:'Open shade controls',sent:'Action sent to Home Assistant',failed:'Home Assistant action failed',unavailable:'One room is unavailable',available:'Demo connection restored',devices:'Room devices',quick:'Scenes on this floor',roomDetails:'Room details',unbound:'No light assigned'}
 };
 const GENIE_SHADES=[['gold','#ffbf65'],['pink','#f487bb'],['blue','#79bcff']];
-function mountDashboard(root,{scene,assets,adapter=null,language='he',noticeByLanguage=null,toolsVisible=true}){
+function mountDashboard(root,{scene,assets,adapter=null,language='he',noticeByLanguage=null,toolsVisible=true,markerBindings=null}){
   const {floors,coverFloor}=parseScene(scene,assets), $=id=>root.getElementById(id);
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const state=Object.create(null), media=matchMedia('(max-width:590px)'); let lang=language==='en'?'en':'he',floor=0,selected=0,unavailable=false,cover=68,covers={},shutters={},localShutters=Object.create(null),scenes={},online=false,view='detail',overlayFloor=null;
@@ -25,9 +25,10 @@ function mountDashboard(root,{scene,assets,adapter=null,language='he',noticeByLa
     controls.setAttribute('aria-label',words.group);
     let count=0;
     controls.innerHTML=f.shutters.map((s,i)=>{
-      const item=adapter?shutters[s.id]:{ready:true,position:localShutters[s.id]??65,features:7}, node=art.children[i];
+      const shown=!markerBindings||entityDomain(markerBindings.shutters?.[s.id])==='cover';
+      const item=!shown?null:adapter?shutters[s.id]:{ready:true,position:localShutters[s.id]??65,features:7}, node=art.children[i];
       const pos=item?.ready?item.position:null, motion=item?.ready&&['opening','closing'].includes(item.state)?item.state:null;
-      node.hidden=Boolean(adapter&&!item);
+      node.hidden=!item;
       node.dataset.known=String(Boolean(item?.ready&&(pos!==null||motion)));
       node.style.setProperty('--closure',String(1-(pos??(motion==='opening'?100:0))/100));
       if(!item)return ''; // HA strips bindings the viewer cannot read.
@@ -45,12 +46,16 @@ function mountDashboard(root,{scene,assets,adapter=null,language='he',noticeByLa
   }
   function render(focus=null){const c=t(),old=focus||root.activeElement?.id,f=skill(),cv=covers[f.id],floorScenes=scenes[f.id]||[];shell.dataset.mode=view;$('view-overview').setAttribute('aria-pressed',String(view==='overview'));$('view-detail').setAttribute('aria-pressed',String(view==='detail'));$('status').textContent=adapter?(online?c.connected:c.disconnected):c.local;$('floor-name').textContent=label(f,'label');if($('art').getAttribute('src')!==f.src)$('art').src=f.src;$('map').setAttribute('aria-labelledby',`tab${floor}`);
     $('tabs').innerHTML=floors.map((x,i)=>`<button id="tab${i}" role="tab" aria-controls="map" aria-selected="${i===floor}" tabindex="${i===floor?0:-1}" data-floor="${i}" aria-label="${esc(label(x,'label'))}" title="${esc(label(x,'label'))}">${i+1}</button>`).join('');
-    const unbound=i=>adapter&&state[f.rooms[i].id].configured===false, missing=i=>adapter?!state[f.rooms[i].id].available:unavailable&&i===0, say=i=>unbound(i)?c.unbound:missing(i)?c.missing:state[f.rooms[i].id].on?c.on:c.off, roomOnly=i=>missing(i)&&state[f.rooms[i].id].devices?.length;
+    const unbound=i=>(adapter&&state[f.rooms[i].id].configured===false)||(markerBindings&&!['light','switch'].includes(entityDomain(markerBindings.lights?.[f.rooms[i].id]))), missing=i=>adapter?!state[f.rooms[i].id].available:unavailable&&i===0, say=i=>unbound(i)?c.unbound:missing(i)?c.missing:state[f.rooms[i].id].on?c.on:c.off, roomOnly=i=>missing(i)&&state[f.rooms[i].id].devices?.length;
     const overlay=$('overlay');
-    if(overlayFloor!==f.id){overlayFloor=f.id;overlay.replaceChildren(...f.rooms.map(r=>{const n=document.createElement('div');n.className='lit';n.style.setProperty('--mask',`url(${r.mask})`);n.append(document.createElement('i'),document.createElement('i'));return n;}));}
+    if(overlayFloor!==f.id){overlayFloor=f.id;overlay.replaceChildren(...f.rooms.map(r=>genieMask(r.id,r.mask)));}
     let on=0,miss=0,total=0;
-    [...overlay.children].forEach((n,i)=>{const r=f.rooms[i],s=state[r.id],m=missing(i)||unbound(i);if(!unbound(i)){total++;if(m)miss++;else if(s.on)on++;}n.dataset.lightState=m?'unknown':s.on?'on':'off';const tint=!m&&s.on&&(adapter?s.actualRgb?.length===3&&s.actualRgb.every(Number.isFinite)?`rgb(${s.actualRgb.map(x=>Math.max(0,Math.min(255,x))).join(' ')})`:null:s.explicitColor?GENIE_SHADES[s.color]?.[1]:null);if(tint)n.style.setProperty('--tint',tint);else n.style.removeProperty('--tint');n.dataset.tint=tint?'on':'off';});
-    $('zonehits').innerHTML=f.rooms.map((r,i)=>`<button id="zone${i}" type="button" class="zone ${unbound(i)?'unbound':missing(i)?'unknown':state[r.id].on?'on':''} ${i===selected?'active':''}" style="--x:${r.x}%;--y:${r.y}%" aria-pressed="${state[r.id].on&&!missing(i)}" aria-label="${esc(label(r,'name'))}, ${roomOnly(i)?c.roomDetails:say(i)}" ${roomOnly(i)?`data-pick="${i}"`:`data-toggle="${i}"`} ${missing(i)&&!roomOnly(i)?'disabled':''}><span class="dot" aria-hidden="true">${unbound(i)?'·':missing(i)?'!':icon}</span><span class="name" aria-hidden="true">${esc(label(r,'name'))}</span></button>`).join('');
+    [...overlay.querySelectorAll('[data-room-mask]')].forEach((n,i)=>{
+     const r=f.rooms[i],s=state[r.id],m=missing(i)||unbound(i);if(!unbound(i)){total++;if(m)miss++;else if(s.on)on++;}
+     const h=s.explicitColor?GENIE_SHADES[s.color]?.[1]:null,tint=adapter?s.actualRgb:h?[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)):null;
+     geniePaintMask(n,m?'unknown':s.on?'on':'off',tint);
+    });genieShadows(overlay);
+    $('zonehits').innerHTML=f.rooms.map((r,i)=>unbound(i)&&markerBindings?'':`<button id="zone${i}" type="button" class="zone ${unbound(i)?'unbound':missing(i)?'unknown':state[r.id].on?'on':''} ${i===selected?'active':''}" style="--x:${r.x}%;--y:${r.y}%" aria-pressed="${state[r.id].on&&!missing(i)}" aria-label="${esc(label(r,'name'))}, ${roomOnly(i)?c.roomDetails:say(i)}" ${roomOnly(i)?`data-pick="${i}"`:`data-toggle="${i}"`} ${missing(i)&&!roomOnly(i)?'disabled':''}><span class="dot" aria-hidden="true">${unbound(i)?'·':missing(i)?'!':icon}</span><span class="name" aria-hidden="true">${esc(label(r,'name'))}</span></button>`).join('');
     renderShutters(f);
     $('count').textContent=c.count(on,total)+(miss?c.faults(miss):'');
     $('rooms').innerHTML=f.rooms.map((r,i)=>`<div class="row"><button class="pick" id="pick${i}" data-pick="${i}" ${i===selected?'aria-current="true"':''}>${esc(label(r,'name'))}</button><button class="toggle" id="toggle${i}" data-toggle="${i}" aria-label="${esc(label(r,'name'))}, ${say(i)}" aria-pressed="${state[r.id].on&&!missing(i)}" ${missing(i)?'disabled':''}>${say(i)}</button></div>`).join('');
