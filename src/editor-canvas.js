@@ -86,7 +86,7 @@ const visualEditorMethods={
  },
  veInventory(){
   const d=this.draft, states=this._hass?.states??{}, groups=['lights','covers','shutters','devices','scenes','placements'], linked=new Set(), placed=new Set(), rows=[];
-  for(const section of groups)for(const val of Object.values(d.bindings[section]??{}))for(const id of Array.isArray(val)?val:[val])if(typeof id==='string')linked.add(id);
+  for(const section of groups)for(const val of Object.values(d.bindings[section]??{}))for(const id of Array.isArray(val)?val:[val]){const entity=section==='scenes'?quickID(id):id;if(typeof entity==='string'&&entityDomain(entity)!=='script')linked.add(entity);}
   if(d.bindings.cover)linked.add(d.bindings.cover);
   const name=id=>String(states[id]?.attributes?.friendly_name??id);
   for(const [floorIx,f] of d.scene.floors.entries()){
@@ -470,7 +470,7 @@ const visualEditorMethods={
     row.append(this.button('undo',t.undo,()=>{this.points.pop();this.updateSurface();}),this.button('apply',t.apply,()=>{if(this.applyShape()&&this.mode!=='marker'){this.mode='marker';const text=root.getElementById('messages')?.textContent;this.draw();if(text)this.notice(text);}}));
     const drawing=editDOM('div',{className:'ve-draw-tools'});drawing.append(row,editDOM('p',{id:'drawing-info',className:'drawing-info'}));if(this.mode!=='marker')drawing.append(editDOM('p',{className:'guide'},t.guide));(this.mode==='marker'?roomOptions:work).append(drawing);
    }
-   options.prepend(this.button('ve-add-floor',t.addFloor,addFloor));options.append(this.entities(t.cover,'covers',f.id,['cover'],0),this.entities(t.scene,'scenes',f.id,['scene'],8),this.shutterPanel(f));
+   options.prepend(this.button('ve-add-floor',t.addFloor,addFloor));options.append(this.entities(t.cover,'covers',f.id,['cover'],0),this.quickActions(f.id),this.shutterPanel(f));
   }
   const settingsPane=this.veDialogFrame('settings',c.setting);
   const part=(id,title,content)=>{const item=editDOM('details',{id,className:'ve-settings-group',open:openSections.has(id)});item.append(editDOM('summary',{},title),content);settingsPane.append(item);};

@@ -297,8 +297,48 @@
           "additionalProperties": {
             "type": "array",
             "items": {
-              "type": "string",
-              "pattern": "^(?:scene)\\.[a-z0-9_]+$"
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(?:scene|script)\\.[a-z0-9_]+$"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "entity"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "entity": {
+                      "type": "string",
+                      "pattern": "^(?:scene|script)\\.[a-z0-9_]+$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100,
+                      "pattern": "\\S"
+                    },
+                    "icon": {
+                      "enum": [
+                        "light",
+                        "shade",
+                        "fan",
+                        "switch",
+                        "climate",
+                        "media",
+                        "sensor",
+                        "lock",
+                        "camera",
+                        "vacuum",
+                        "scene",
+                        "device",
+                        "script"
+                      ]
+                    }
+                  }
+                }
+              ]
             },
             "maxItems": 8,
             "uniqueItems": true

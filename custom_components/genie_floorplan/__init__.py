@@ -6,9 +6,10 @@ from pathlib import Path
 import re
 
 import probatio as vol
-from homeassistant.auth.permissions.const import POLICY_READ
+from homeassistant.auth.permissions.const import POLICY_CONTROL, POLICY_READ
 from homeassistant.components import websocket_api
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.core import Context
 
 from .storage import Conflict, DOMAIN, KEY, checked_viewers, read_home, save_home, save_viewers
 
@@ -38,6 +39,10 @@ def _member_bindings(bindings, user):
             continue
         if key in ('lights', 'covers', 'shutters', 'placements'):
             filtered[key] = {location: value for location, value in entries.items() if visible(value)}
+        elif key == 'scenes':
+            filtered[key] = {location: [entry for entry in value
+                                        if visible(entry.get('entity') if isinstance(entry, dict) else entry)]
+                             for location, value in entries.items() if isinstance(value, list)}
         else:
             filtered[key] = {location: [eid for eid in value if visible(eid)]
                              for location, value in entries.items() if isinstance(value, list)}
@@ -72,6 +77,41 @@ async def _ws_get_home(hass, connection, msg):
             return
         home['bindings'] = _member_bindings(home['bindings'], user)
     connection.send_result(msg['id'], home)
+
+
+@websocket_api.websocket_command({vol.Required('type'): 'genie_floorplan/run_script',
+                                  vol.Required('home_id'): _home_id, vol.Required('floor_id'): _home_id,
+                                  vol.Required('entity_id'): vol.Match(r'\Ascript\.[a-z0-9_]+\Z')})
+@websocket_api.async_response
+async def _ws_run_script(hass, connection, msg):
+    """Run only an explicitly configured shortcut under this connection's permissions."""
+    user = connection.user
+    entity = msg['entity_id']
+
+    def deny():
+        connection.send_error(msg['id'], 'unauthorized', 'Shortcut is unavailable')
+
+    if (not user.is_active or user.system_generated or
+            not user.permissions.check_entity(entity, POLICY_READ) or
+            not user.permissions.check_entity(entity, POLICY_CONTROL)):
+        deny()
+        return
+    try:
+        home, _, viewers = await hass.async_add_executor_job(read_home, hass.config.config_dir, msg['home_id'])
+    except (OSError, ValueError, TypeError, RecursionError):
+        deny()
+        return
+    entries = home['bindings'].get('scenes', {}).get(msg['floor_id'], [])
+    if ((not user.is_admin and user.id not in viewers) or
+            not any(entity == (item.get('entity') if isinstance(item, dict) else item) for item in entries)):
+        deny()
+        return
+    if not (state := hass.states.get(entity)) or state.state not in {'on', 'off'}:
+        connection.send_error(msg['id'], 'shortcut_unavailable', 'Shortcut is unavailable')
+        return
+    await hass.services.async_call('script', 'turn_on', {'entity_id': entity}, blocking=True,
+                                   context=Context(user_id=user.id))
+    connection.send_result(msg['id'])
 
 
 @websocket_api.websocket_command({vol.Required('type'): 'genie_floorplan/get_editable', vol.Required('home_id'): _home_id})
@@ -133,6 +173,6 @@ async def async_setup(hass, config):
         StaticPathConfig('/genie-floorplan/card.js', str(card), False),
     ])
     hass.data[DOMAIN] = asyncio.Lock()
-    for command in (_ws_get_home, _ws_get_editable, _ws_save_home, _ws_save_viewers):
+    for command in (_ws_get_home, _ws_get_editable, _ws_save_home, _ws_save_viewers, _ws_run_script):
         websocket_api.async_register_command(hass, command)
     return True

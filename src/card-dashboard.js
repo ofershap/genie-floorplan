@@ -3,7 +3,12 @@ const GENIE_CARD_COPY = {
   he: {home:'מפת הבית', morning:'בוקר טוב', afternoon:'צהריים טובים', evening:'ערב טוב', night:'לילה טוב', connected:'מחובר', offline:'לא מחובר', lights:'תאורה ותריסים', climate:'מיזוג', media:'מדיה', options:'עוד', rooms:'כל החדרים', loose:'תריסים ללא מיקום', off:'כבוי', on:'דולק', absent:'לא זמין', open:'פתח', stop:'עצור', close:'סגור', dismiss:'סגור חלונית', position:'אחוז פתיחה',adjustPosition:'גרור מעלה לפתיחה',positionUnknown:'אחוז הפתיחה לא ידוע', details:'פרטים נוספים',holdHelp:'לחיצה קצרה להדלקה או לכיבוי, לחיצה ארוכה לפרטים נוספים', empty:'אין פקדים זמינים לחדר הזה.', tools:'שליטה בתצוגה', floor:'בחירת קומה', level:'עוצמה', scenes:'תרחישים', lightsOn:'אורות דולקים', shuttersOpen:'תריסים פתוחים', unplaced:'לא הוגדר מיקום על המפה', shade:'תריס', unknown:'מצב לא ידוע', states:{open:'פתוח',closed:'סגור',opening:'נפתח',closing:'נסגר'}, failed:'הפעולה לא הצליחה'},
   en: {home:'Home floorplan', morning:'Good morning', afternoon:'Good afternoon', evening:'Good evening', night:'Good night', connected:'Connected', offline:'Offline', lights:'Lights and shades', climate:'Climate', media:'Media', options:'More', rooms:'All rooms', loose:'Unplaced shades', off:'Off', on:'On', absent:'Unavailable', open:'Open', stop:'Stop', close:'Close', dismiss:'Dismiss panel', position:'Open position',adjustPosition:'Slide up to open',positionUnknown:'Open position unavailable', details:'More details',holdHelp:'Short press to toggle; hold for more options', empty:'No controls are available for this room.', tools:'Display controls', floor:'Choose floor', level:'Brightness', scenes:'Scenes', lightsOn:'Lights on', shuttersOpen:'Shades open', unplaced:'No map position set', shade:'Shade', unknown:'Unknown state', states:{open:'Open',closed:'Closed',opening:'Opening',closing:'Closing'}, failed:'The action failed'},
 };
+const GENIE_QUICK_COPY={
+ he:{title:'סצנות ותסריטים',more:'כל הפעולות',home:'חזרה לתפריט הבית',open:'פתוחים',openHint:'תריסים פתוחים לפחות חלקית, בכל הקומות'},
+ en:{title:'Scenes and scripts',more:'All actions',home:'Back to Home Assistant home',open:'open',openHint:'Shades at least partly open across all floors'},
+};
 const GENIE_CARD_ICONS = {
+  script:'<path d="M8 5v14l12-7L8 5Z"/>',
   fan:'<circle cx="12" cy="12" r="2"/><path d="M11 10C5 5 10 1 13 4c2 2 0 5-1 6m2 2c8-1 9 5 5 7-3 1-4-3-6-5m-2 0c-2 8-9 6-9 2 0-3 5-3 8-3"/>',
   switch:'<rect x="3" y="7" width="18" height="10" rx="5"/><circle cx="15" cy="12" r="2.5"/>',
   device:'<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 12h6m-3-3v6"/>',
@@ -36,10 +41,10 @@ const genieCardLayout = `<main class="gc" aria-label="Genie Floorplan">
 
 function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,adapter}) {
   const $=id=>root.getElementById(id), esc=genieCardEsc, icon=genieCardIcon;
-  const c=GENIE_CARD_COPY[language]||GENIE_CARD_COPY.en, locale=language==='he'?'he-IL':'en-GB';
+  const c=GENIE_CARD_COPY[language]||GENIE_CARD_COPY.en, qc=GENIE_QUICK_COPY[language]||GENIE_QUICK_COPY.en, locale=language==='he'?'he-IL':'en-GB';
   const shell=$('gc-home').closest('main'), stage=$('gc-stage'), plane=$('gc-plane'), art=$('art'), dialog=$('gc-dialog');
   const controls=new AbortController(), on=(el,event,fn)=>el.addEventListener(event,fn,{signal:controls.signal});
-  let floor=0, category='lights', state={}, panel=null, opener=null, last='', panelMarkup='', snapshotKey='', noticeTimer=0, drawing=false, changesPending=false, pendingCoverPosition=null, pressedLight=null, lightClick=null, overlayFloor=null, markerMarkup='', effectMarkup='';
+  let floor=0, category='lights', state={}, panel=null, opener=null, last='', panelMarkup='', snapshotKey='', noticeTimer=0, drawing=false, changesPending=false, pendingCoverPosition=null, pressedLight=null, lightClick=null, overlayFloor=null, markerMarkup='', effectMarkup='', shortcutMarkup='';
   shell.lang=language;shell.dir=language==='he'?'rtl':'ltr';$('gc-home').textContent=homeName||c.home;
   $('gc-more').ariaLabel=c.options;$('gc-dismiss').ariaLabel=c.dismiss;$('gc-floors').ariaLabel=c.floor;
   const current=()=>floors[floor], itemName=(o,key)=>language==='en'&&o[`${key}En`]?o[`${key}En`]:o[key];
@@ -82,8 +87,11 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
       for(const s of f.shutters){const x=state.shutters?.[s.id];if(x?.key)covers.set(x.key,x);}
       for(const x of state.unplaced?.[f.id]||[])covers.set(x.key,x);
     }
-    const count=(name,kind,amount)=>{const num=state.online?amount:'–';return `<span class="gc-count" title="${esc(name)}" aria-label="${esc(name)}: ${num}">${icon(kind)}<bdi>${num}</bdi></span>`;};
-    return count(c.lightsOn,'light',[...lights.values()].filter(x=>x.available&&x.on&&state.online).length)+count(c.shuttersOpen,'shade',[...covers.values()].filter(x=>active(x)&&state.online).length);
+    const count=(name,kind,amount,caption='')=>{
+      const num=state.online?amount:'–';
+      return `<span class="gc-count" data-count="${kind}" ${kind==='light'&&state.online&&amount?'data-lit':''} title="${esc(name)}" aria-label="${esc(name)}: ${num}">${icon(kind)}<bdi>${num}</bdi>${caption?`<span aria-hidden="true">${esc(caption)}</span>`:''}</span>`;
+    };
+    return count(c.lightsOn,'light',[...lights.values()].filter(x=>x.available&&x.on).length)+count(qc.openHint,'shade',[...covers.values()].filter(active).length,qc.open);
   }
   const categories=()=>['lights','climate','media'].filter(k=>k==='lights'||current().rooms.some(r=>state.rooms?.[r.id]?.devices.some(d=>d.domain===(k==='climate'?'climate':'media_player'))));
   const placed=()=>current().shutters.filter(s=>state.shutters?.[s.id]);
@@ -110,15 +118,20 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     const first=!dialog.open;if(first)opener=source;
     panel=next;renderPanel();if(first)dialog.showModal();display.wake();$('gc-dismiss').focus({preventScroll:true});
   }
+  function shortcutButton(s,i){
+    return button(s.name,`data-scene="${i}" aria-label="${esc(s.name)}" title="${esc(s.name)}" ${s.available&&state.online?'':'disabled'}`,icon(Object.hasOwn(GENIE_CARD_ICONS,s.icon)?s.icon:'scene')+`<bdi>${esc(s.name)}</bdi>`);
+  }
   function renderPanel(){
     if(!panel)return;
     const previous=root.activeElement?.id, content=$('gc-panel-content');let heading='', html='';
     if(panel.kind==='display'){heading=display.copy.title;html=display.settings();}
     else if(panel.kind==='floors'){
       heading=c.floor;html=`<div class="gc-rows">${floors.map((f,i)=>button(itemName(f,'label'),`data-floor="${i}" aria-current="${i===floor?'true':'false'}"`)).join('')}</div>`;
+    }else if(panel.kind==='shortcuts'){
+      heading=qc.title;html=`<div class="gc-rows gc-shortcut-list">${(state.scenes?.[current().id]||[]).map(shortcutButton).join('')}</div>`;
     }else if(panel.kind==='menu'){
       const groups=loose();heading=c.tools;
-      html=`<div class="gc-rows"><button type="button" id="gc-display-settings">${display.copy.title}</button>${floors.length>1?button(c.floor,'data-open="floors"'):''}</div><p class="gc-menu-clock">${esc($('gc-greeting').textContent)} · ${esc($('gc-day').textContent)} · <bdi>${esc($('gc-time').textContent)}</bdi></p><div class="gc-menu-categories">${categoryButtons()}</div><h3>${c.rooms}</h3><div class="gc-rows">${current().rooms.map((r,i)=>button(itemName(r,'name'),`data-open="room" data-key="${i}"`)).join('')}</div>${groups.length?`<h3>${c.loose}</h3><div class="gc-rows">${groups.map((x,i)=>button(x.name,`data-open="loose" data-key="${i}"`,`${esc(x.name)} <bdi>${esc(coverText(x))}</bdi>`)).join('')}</div>`:''}`;
+      html=`<div class="gc-rows">${adapter.home?button(qc.home,'id="gc-return-home" data-home'): ''}<button type="button" id="gc-display-settings">${display.copy.title}</button>${floors.length>1?button(c.floor,'data-open="floors"'):''}</div><p class="gc-menu-clock">${esc($('gc-greeting').textContent)} · ${esc($('gc-day').textContent)} · <bdi>${esc($('gc-time').textContent)}</bdi></p><div class="gc-menu-categories">${categoryButtons()}</div><h3>${c.rooms}</h3><div class="gc-rows">${current().rooms.map((r,i)=>button(itemName(r,'name'),`data-open="room" data-key="${i}"`)).join('')}</div>${groups.length?`<h3>${c.loose}</h3><div class="gc-rows">${groups.map((x,i)=>button(x.name,`data-open="loose" data-key="${i}"`,`${esc(x.name)} <bdi>${esc(coverText(x))}</bdi>`)).join('')}</div>`:''}`;
     } else if(panel.kind==='cover'||panel.kind==='loose'){
       const s=placed()[panel.index], looseCover=panel.kind==='loose';
       const x=looseCover?loose()[panel.index]:s&&state.shutters?.[s.id];
@@ -187,13 +200,17 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     // Passive updates that do not change a marker must not restart its rotation.
     const markers=renderMarkers(f);
     if(markerMarkup!==markers){markerMarkup=markers;$('gc-targets').innerHTML=markers;}
-    const footer=$('gc-bottom'), scenes=state.scenes?.[f.id]||[];footer.hidden=!scenes.length;footer.ariaLabel=c.scenes;
-    footer.innerHTML=scenes.map((s,i)=>button(s.name,`data-scene="${i}" ${s.available&&state.online?'':'disabled'}`,icon('scene')+esc(s.name))).join('');
+    const footer=$('gc-bottom'), scenes=state.scenes?.[f.id]||[];footer.hidden=!scenes.length;footer.ariaLabel=qc.title;
+    footer.dataset.count=scenes.length;
+    const footerMarkup=scenes.map(shortcutButton).join('')+(scenes.length>2?button(qc.more,`class="gc-more-actions" data-open="shortcuts" aria-haspopup="dialog" aria-label="${esc(qc.more)}" title="${esc(qc.more)}"`,icon('more')):'');
+    if(shortcutMarkup!==footerMarkup){shortcutMarkup=footerMarkup;footer.innerHTML=footerMarkup;}
     if(dialog.open&&panel?.kind!=='display')renderPanel();fit();
     if(!dialog.open){
       if(focused.floor!==undefined)$('gc-floors').querySelector($('gc-floors').classList.contains('gc-compact-rail')?'.gc-rail-menu':`[data-floor="${focused.floor}"]`)?.focus({preventScroll:true});
       else if(focused.open&&focused.key!==undefined)$('gc-targets').querySelector(`[data-open="${focused.open}"][data-key="${focused.key}"]`)?.focus({preventScroll:true});
       else if(focused.placement!==undefined)$('gc-targets').querySelector(`[data-placement="${focused.placement}"]`)?.focus({preventScroll:true});
+      else if(focused.scene!==undefined)$('gc-bottom').querySelector(`[data-scene="${focused.scene}"]`)?.focus({preventScroll:true});
+      else if(focused.open==='shortcuts')$('gc-bottom').querySelector('.gc-more-actions')?.focus({preventScroll:true});
       else if(focused.category)$('gc-categories').querySelector(`[data-category="${focused.category}"]`)?.focus({preventScroll:true});
     }
   }
@@ -225,6 +242,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
       if(e.detail>0)return; // Pointer release already handled; click is the keyboard/AT path.
       lightGesture(b,false);
     }
+    else if(d.home!==undefined&&adapter.home){action(async()=>{await display.closeFullscreen();adapter.home();});}
     else if(d.open)open({kind:d.open,index:+d.key},b);
     else if(d.dismiss!==undefined)dialog.close();
     else if(d.category){category=d.category;if(dialog.open)dialog.close();render();}
@@ -232,7 +250,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     else if(d.light||d.color!==undefined){const r=current().rooms[panel?.index];if(r)action(()=>adapter.light(r,d.light||'color',+d.color));}
     else if(d.device!==undefined){const r=current().rooms[panel?.index];if(r){dialog.close();adapter.device(r,+d.device);}}
     else if(d.placement!==undefined){const p=current().placements[+d.placement];if(p)action(()=>adapter.placement(p));}
-    else if(d.scene!==undefined){const f=current();action(()=>adapter.scene(f,+d.scene));}
+    else if(d.scene!==undefined&&!b.disabled){const f=current();if(panel?.kind==='shortcuts')dialog.close();action(()=>adapter.scene(f,+d.scene));}
   });
   on($('gc-floors'),'keydown',e=>{const target={ArrowUp:(floor+floors.length-1)%floors.length,ArrowDown:(floor+1)%floors.length,Home:0,End:floors.length-1}[e.key];if(target!==undefined){e.preventDefault();selectFloor(target);}});
   function paintCover(range){const value=range.value+'%';$('gc-cover-position')?.style.setProperty('--gc-closed',`${100-Number(range.value)}%`);$('gc-range-value').textContent=value;range.setAttribute('aria-valuetext',value);}
@@ -246,7 +264,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   on(window,'pointercancel',()=>{const slider=$('gc-cover-range');pendingCoverPosition=null;if(drawing&&slider){slider.value=slider.dataset.reported;paintCover(slider);}release();});
   on(root,'change',e=>{const value=+e.target.value;if(e.target.id==='gc-cover-range'){if(drawing)pendingCoverPosition=value;else requestPosition(e.target,value);}if(e.target.id==='gc-light-range'){const r=current().rooms[panel?.index];if(r)action(()=>adapter.light(r,'brightness',value));}});
   on(dialog,'click',e=>{if(e.target===dialog&&!(e.detail>0&&lightClick?.long&&performance.now()-lightClick.t<100))dialog.close();});
-  on(dialog,'close',()=>{if(dialog.open)return;panel=null;const source=opener;opener=null;(source?.isConnected?source:source?.dataset.open&&$('gc-targets').querySelector(`[data-open="${source.dataset.open}"][data-key="${source.dataset.key}"]`)||$('gc-more'))?.focus({preventScroll:true});});
+  on(dialog,'close',()=>{if(dialog.open)return;panel=null;const source=opener;opener=null;(source?.isConnected?source:source?.dataset.open&&$('gc-targets').querySelector(`[data-open="${source.dataset.open}"][data-key="${source.dataset.key}"]`)||(source?.dataset.open==='shortcuts'?$('gc-bottom').querySelector('.gc-more-actions'):null)||$('gc-more'))?.focus({preventScroll:true});});
   display=mountGenieDisplay(root,{shell,dialog,language,scope:displayScope,on,fit,icon,openSettings:b=>open({kind:'display'},b),activity:()=>drawing||Boolean(pressedLight)});
   render();
   return {closeFullscreen:()=>display.closeFullscreen(),update(next){const key=JSON.stringify([next.rooms,next.unplaced,next.shutters,next.placements,next.scenes,next.online]);if(key===snapshotKey&&!next.force)return;snapshotKey=key;state=next;if(drawing||pressedLight)changesPending=true;else render();},dispose(){clearInterval(timer);clearTimeout(noticeTimer);observer.disconnect();controls.abort();display.dispose();}};
