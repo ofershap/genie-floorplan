@@ -7,7 +7,24 @@ const GENIE_QUICK_COPY={
  he:{title:'סצנות ותסריטים',more:'כל הפעולות',home:'חזרה לתפריט הבית',open:'פתוחים',openHint:'תריסים פתוחים לפחות חלקית, בכל הקומות'},
  en:{title:'Scenes and scripts',more:'All actions',home:'Back to Home Assistant home',open:'open',openHint:'Shades at least partly open across all floors'},
 };
+// Resolve legacy shortcuts without changing the saved bindings or action indices.
+function genieShortcutIcon({name,icon}){
+  const label=String(name).trim().toLowerCase();
+  if(icon==='script'||icon==='scene'){
+    if(/^(good morning|בוקר טוב)$/.test(label))return 'sun';
+    if(/^(good night|לילה טוב)$/.test(label))return 'moon';
+  }
+  if(['shade','script','scene'].includes(icon)){
+    if(/^(open (shades|blinds|shutters)|פתיחת תריסים)$/.test(label))return 'shadeOpen';
+    if(/^(close (shades|blinds|shutters)|סגירת תריסים)$/.test(label))return 'shadeClosed';
+  }
+  return Object.hasOwn(GENIE_CARD_ICONS,icon)?icon:'scene';
+}
 const GENIE_CARD_ICONS = {
+  sun:'<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  moon:'<path fill="currentColor" d="M10 3a9.2 9.2 0 1 0 11 11A8 8 0 0 1 10 3Z"/>',
+  shadeOpen:'<path d="M4 21V4h16v17M4 8h16m-8 12v-9m-4 4 4-4 4 4"/>',
+  shadeClosed:'<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 8h16M4 12h16M4 16h16"/>',
   script:'<path d="M8 5v14l12-7L8 5Z"/>',
   fan:'<circle cx="12" cy="12" r="2"/><path d="M11 10C5 5 10 1 13 4c2 2 0 5-1 6m2 2c8-1 9 5 5 7-3 1-4-3-6-5m-2 0c-2 8-9 6-9 2 0-3 5-3 8-3"/>',
   switch:'<rect x="3" y="7" width="18" height="10" rx="5"/><circle cx="15" cy="12" r="2.5"/>',
@@ -119,7 +136,9 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     panel=next;renderPanel();if(first)dialog.showModal();display.wake();$('gc-dismiss').focus({preventScroll:true});
   }
   function shortcutButton(s,i){
-    return button(s.name,`data-scene="${i}" aria-label="${esc(s.name)}" title="${esc(s.name)}" ${s.available&&state.online?'':'disabled'}`,icon(Object.hasOwn(GENIE_CARD_ICONS,s.icon)?s.icon:'scene')+`<bdi>${esc(s.name)}</bdi>`);
+    const key=genieShortcutIcon(s);
+    const group=['sun','moon'].includes(key)?'day':['shadeOpen','shadeClosed'].includes(key)?'shade':'other';
+    return button(s.name,`data-icon="${key}" data-group="${group}" data-scene="${i}" aria-label="${esc(s.name)}" title="${esc(s.name)}" ${s.available&&state.online?'':'disabled'}`,icon(key)+`<bdi>${esc(s.name)}</bdi>`);
   }
   function renderPanel(){
     if(!panel)return;

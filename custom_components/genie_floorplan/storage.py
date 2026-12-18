@@ -26,7 +26,7 @@ TYPES = {'png': 'PNG', 'jpeg': 'JPEG', 'webp': 'WEBP'}
 DOMAINS = {'cover', 'climate', 'media_player', 'vacuum', 'lock', 'camera', 'sensor', 'binary_sensor'}
 PLACEMENT_DOMAINS = (DOMAINS - {'cover'}) | {'light', 'switch', 'fan', 'scene'}
 PLACEMENT_ICONS = {'light', 'shade', 'fan', 'switch', 'climate', 'media', 'sensor', 'lock', 'camera', 'vacuum', 'scene', 'device'}
-QUICK_ICONS = PLACEMENT_ICONS | {'script'}
+QUICK_ICONS = PLACEMENT_ICONS | {'script', 'sun', 'moon', 'shadeOpen', 'shadeClosed'}
 QUICK_DOMAINS = {'scene', 'script'}
 PLACEMENT_KINDS = {'auto', 'light', 'fan', 'switch', 'device'}
 
