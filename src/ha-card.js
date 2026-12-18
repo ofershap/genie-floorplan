@@ -1,5 +1,5 @@
 const GENIE_HOME_ID = /^[a-z][a-z0-9_-]{0,63}$/;
-const GENIE_ENTITY = /^(light|switch|fan|cover|climate|media_player|vacuum|camera|lock|sensor|binary_sensor|scene)\.[a-z0-9_]+$/;
+const GENIE_ENTITY = /^(light|switch|fan|cover|climate|media_player|vacuum|camera|lock|sensor|binary_sensor|scene|script)\.[a-z0-9_]+$/;
 const HA_RGB = ['xy','hs','rgb','rgbw','rgbww'];
 const HA_DIM = ['brightness','color_temp','xy','hs','rgb','rgbw','rgbww','white'];
 // Fallback for a Hebrew card hosted in a non-Hebrew HA session. Owner names stay unchanged.
@@ -7,6 +7,18 @@ const HA_HE_STATES={on:'פעיל',off:'כבוי',open:'פתוח',closed:'סגו�
 const isRecord = value => value && typeof value==='object'&&!Array.isArray(value);
 const entityDomain = id => typeof id==='string'&&GENIE_ENTITY.test(id)?id.split('.')[0]:null;
 const live = value => typeof value?.state==='string'&&!['unknown','unavailable'].includes(value.state);
+const GENIE_QUICK_ICONS = [...GENIE_PLACE_ICONS,'script'];
+const quickID = entry => typeof entry==='string'?entry:entry?.entity;
+const quickDomain = id => ['scene','script'].includes(entityDomain(id));
+const quickReady = (id,value) => entityDomain(id)==='scene'?sceneReady(value):live(value);
+function genieHomeURL(path,origin){
+  const fallback=new URL('/lovelace',origin);
+  let target=fallback;
+  if(typeof path==='string' && /^\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\/?(?:[?#][^\s\\]*)?$/i.test(path)) {
+    const candidate=new URL(path,origin);if(candidate.origin===origin)target=candidate;
+  }
+  target.searchParams.set('disable_km','');return target.pathname+target.search+target.hash;
+}
 const sceneReady = value => typeof value?.state==='string'&&value.state!=='unavailable';
 // Power/operation is decided from raw HA states, never from translated labels.
 const HA_MARKER_ACTIVE = {light:['on'],switch:['on'],fan:['on'],climate:['heat','cool','heat_cool','auto','dry','fan_only'],media_player:['on','playing','buffering'],vacuum:['cleaning','returning'],camera:['streaming','recording']};
@@ -18,7 +30,7 @@ class GenieFloorplan extends HTMLElement {
   setConfig(config){
     if(!config||typeof config.home!=='string'||!GENIE_HOME_ID.test(config.home))throw Error('Set home to a local Genie Floorplan home ID');
     if(['scene','assets','images','entities','cover','bindings'].some(key=>Object.hasOwn(config,key)))throw Error('Store the home in the Genie Floorplan integration, not in dashboard YAML');
-    this._synthetic=null;this._displayLanguage=null;this._config={home:config.home,language:config.language,homeName:localHomeName(config.home_name)};this._stop();this._connect();
+    this._synthetic=null;this._displayLanguage=null;this._config={home:config.home,language:config.language,homeName:localHomeName(config.home_name),homePath:config.home_path};this._stop();this._connect();
   }
   _setSynthetic(config,fixture){
     this._config={language:config.language,homeName:localHomeName(config.home_name)};this._stop();this._synthetic={...fixture,bindings:{lights:config.entities||{},cover:config.cover,shutters:config.shutters||{},devices:config.devices||{},scenes:config.scenes||{}}};
@@ -57,7 +69,8 @@ class GenieFloorplan extends HTMLElement {
     this._scene=scene;this._bindings=bindings;
     this.shadowRoot.innerHTML=GENIE_COMPACT_STYLES+genieCardLayout;
     this._dashboard=mountCompactGenie(this.shadowRoot,{floors:scene.floors,language:this._lang(),homeName:this._config.homeName,displayScope:this._synthetic?['genie-fictional','demo']: [this._session?.user,this._config.home],adapter:{
-      light:(r,a,v)=>this._act(r,a,v), cover:(id,a,v)=>this._actCover(id,a,v), device:(r,i)=>this._device(r,i), placement:(p,a)=>this._actPlacement(p,a), scene:(f,i)=>this._quick(f,i)
+      light:(r,a,v)=>this._act(r,a,v), cover:(id,a,v)=>this._actCover(id,a,v), device:(r,i)=>this._device(r,i), placement:(p,a)=>this._actPlacement(p,a), scene:(f,i)=>this._quick(f,i),
+      home:this._synthetic||!this._hass?.panels?null:()=>this.ownerDocument.defaultView.location.assign(genieHomeURL(this._config.homePath,this.ownerDocument.defaultView.location.origin))
     }});
   }
   _id(section,id){const values=this._bindings?.[section];return isRecord(values)&&Object.hasOwn(values,id)?values[id]:undefined}
@@ -77,7 +90,10 @@ class GenieFloorplan extends HTMLElement {
     const v=this._entity(id);return {key:id,name:this._format(id,v).name,ready:live(v),state:v?.state,position:percent(v?.attributes?.current_position),features:Number(v?.attributes?.supported_features)||0};
   }
   _devices(r){const list=this._id('devices',r.id);return Array.isArray(list)?[...new Set(list.filter(x=>['climate','media_player','vacuum','camera','lock','sensor','binary_sensor','cover'].includes(entityDomain(x))))].slice(0,12):[]}
-  _scenes(f){const list=this._id('scenes',f.id);return Array.isArray(list)?[...new Set(list.filter(x=>entityDomain(x)==='scene'))].slice(0,8):[]}
+  _scenes(f){
+    const list=this._id('scenes',f.id), seen=new Set();if(!Array.isArray(list))return [];
+    return list.flatMap(entry=>{const id=quickID(entry);if(!quickDomain(id)||seen.has(id))return [];seen.add(id);return [{id,name:localHomeName(entry?.name),icon:GENIE_QUICK_ICONS.includes(entry?.icon)?entry.icon:entityDomain(id)}];}).slice(0,8);
+  }
   _format(id,value){
     const name=value?.attributes?.friendly_name;
     let state;const he=this._lang()==='he', nativeLang=this._hass?.language?.toLowerCase().startsWith('he');
@@ -90,7 +106,12 @@ class GenieFloorplan extends HTMLElement {
   async _more(id){if(!live(this._entity(id))||!this._canAct())return;const generation=this._generation;await this._dashboard?.closeFullscreen();if(generation===this._generation&&this._canAct())this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));}
   _canAct(){return this._hass?.connected!==false&&!!(this._synthetic||this._dashboard&&this._session?.user===this._hass?.user?.id)}
   _device(r,i){const id=this._devices(r)[i];if(!['sensor','binary_sensor'].includes(entityDomain(id)))this._more(id)}
-  _quick(f,i){const id=this._scenes(f)[i];if(sceneReady(this._entity(id))&&this._canAct())return this._hass.callService('scene','turn_on',{entity_id:id})}
+  _quick(f,i){
+    const id=this._scenes(f)[i]?.id,d=entityDomain(id);
+    if(!quickDomain(id)||!quickReady(id,this._entity(id))||!this._canAct())return;
+    if(d==='script'&&!this._synthetic)return this._hass.callWS({type:'genie_floorplan/run_script',home_id:this._config.home,floor_id:f.id,entity_id:id});
+    return this._hass.callService(d,'turn_on',{entity_id:id});
+  }
   _actPlacement(p,action){
     const id=this._id('placements',p.id), v=this._entity(id), d=entityDomain(id);if(!this._canAct())return;
     if(d==='scene'&&sceneReady(v))return this._hass.callService(d,'turn_on',{entity_id:id});
@@ -116,7 +137,7 @@ class GenieFloorplan extends HTMLElement {
       unplaced[f.id]=[...coverIDs].filter(id=>id&&!positioned.has(id)).map(id=>this._coverState(id));
       for(const s of f.shutters){const id=this._shutterID(s);if(id)shutters[s.id]=this._coverState(id);}
       for(const p of f.placements){const id=this._id('placements',p.id), d=entityDomain(id);if(!GENIE_PLACE_DOMAINS.includes(d))continue;const v=this._entity(id);placements[p.id]={...this._format(id,v),key:id,kind:genieKind(p.kind,d),advanced:d==='light'&&v?.attributes?.supported_color_modes?.some?.(m=>HA_DIM.includes(m)||HA_RGB.includes(m))===true,available:d==='scene'?sceneReady(v):live(v),on:v?.state==='on'};}
-      scenes[f.id]=this._scenes(f).map(id=>{const v=this._entity(id);return {...this._format(id,v),available:sceneReady(v)}});
+      scenes[f.id]=this._scenes(f).map(({id,name,icon})=>{const v=this._entity(id), formatted=this._format(id,v);return {...formatted,name:name||formatted.name,icon,available:quickReady(id,v)}});
     }
     this._dashboard.update({rooms,unplaced,shutters,placements,scenes,online:Boolean(this._hass&&this._hass.connected!==false),force});
   }

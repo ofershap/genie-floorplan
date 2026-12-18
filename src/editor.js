@@ -7,18 +7,31 @@ const PACKAGE_TEXT={
  en:{title:'Local JSON package',intro:'A package includes the floor images, masks and device mappings. Keep it private. It does not include viewer permissions.',import:'Choose JSON to import',export:'Download draft as JSON',replace:'Replace this draft?',replaceNote:'Nothing changes on Home Assistant until you save. The target map keeps its existing viewers.',newNote:'Nothing changes on Home Assistant until you save. A new map is admin-only.',apply:'Use this package',cancel:'Cancel',invalid:'This file is not a valid Genie Floorplan JSON package.',large:'The package exceeds 3.6 MB.',loaded:'Package loaded into the draft. Preview it and check the entity mappings before saving.',shutters:'Placed shutters',newShutter:'Shutter ',addShutter:'Add shutter',x:'Left (%)',y:'Top (%)',width:'Width (%)',height:'Height (%)',rectangle:'Keep the shutter rectangle inside the image.',name:'Shutter name',shutterEntity:'Cover entity',saveInvalid:'Home Assistant rejected this package. Run the local validator or check the images and mappings.'},
  he:{title:'חבילת JSON מקומית',intro:'החבילה כוללת תמונות קומות, מסכות ומיפוי מכשירים. שמור עליה כקובץ פרטי. היא לא כוללת הרשאות צפייה.',import:'בחר קובץ JSON לייבוא',export:'הורד את הטיוטה כקובץ JSON',replace:'להחליף את הטיוטה?',replaceNote:'השינויים יישמרו רק כשתלחץ על שמירה. הרשאות הצפייה במפת היעד יישארו כפי שהן.',newNote:'השינויים יישמרו רק כשתלחץ על שמירה. רק מנהלים יכולים לצפות במפה חדשה.',apply:'השתמש בחבילה',cancel:'בטל',invalid:'הקובץ אינו חבילת Genie Floorplan תקינה.',large:'גודל החבילה עולה על 3.6 מ״ב.',loaded:'החבילה נטענה לטיוטה. בדוק את התצוגה ואת מיפוי הישויות לפני השמירה.',shutters:'תריסים במפה',newShutter:'תריס ',addShutter:'הוסף תריס',x:'מרחק משמאל (%)',y:'מרחק מלמעלה (%)',width:'רוחב (%)',height:'גובה (%)',rectangle:'מקם את מלבן התריס בתוך גבולות התמונה.',name:'שם התריס',shutterEntity:'ישות התריס',saveInvalid:'החבילה לא עברה את הבדיקה ב־Home Assistant. הרץ את כלי האימות המקומי או בדוק את התמונות והמיפוי.'}
 };
+const QUICK_EDITOR_COPY={
+ en:{title:'Scenes and scripts in the bottom bar',entity:'Scene or script',name:'Display name',icon:'Icon',auto:'Default',earlier:'Move earlier',later:'Move later',note:'The order below is the order in the bar. On a small screen, all actions remain available under the dots.',icons:['Light','Shade','Fan','Switch','Climate','Media','Sensor','Lock','Camera','Vacuum','Scene','Device','Script']},
+ he:{title:'סצנות ותסריטים בפס התחתון',entity:'סצנה או תסריט',name:'שם לתצוגה',icon:'אייקון',auto:'ברירת מחדל',earlier:'העבר מוקדם יותר',later:'העבר מאוחר יותר',note:'הסדר כאן הוא הסדר בפס. במסך קטן כל הפעולות זמינות דרך שלוש הנקודות בפס.',icons:['תאורה','תריס','מאוורר','מתג','מיזוג','מדיה','חיישן','מנעול','מצלמה','שואב','סצנה','מכשיר','תסריט']},
+};
 const MAX_HOME_PACKAGE=3_600_000;
 function localPackage(d){
  if(!isRecord(d)||Object.keys(d).sort().join(',')!=='assets,bindings,scene'||!isRecord(d.bindings))throw Error('package');
  parseScene(d.scene,d.assets);const rooms=new Set(), floors=new Set(), shutters=new Set(), placements=new Set(), assets=new Set();
  for(const f of d.scene.floors){floors.add(f.id);assets.add(f.image);for(const r of f.rooms){rooms.add(r.id);assets.add(r.maskAsset)}for(const s of f.shutters||[])shutters.add(s.id);for(const p of f.placements||[])placements.add(p.id)}
  if(Object.keys(d.assets).length!==assets.size||Object.values(d.assets).some(v=>typeof v!=='string'||v.length>8_500_000))throw Error('assets');
- const groups={lights:[rooms,['light','switch'],0],covers:[floors,['cover'],0],shutters:[shutters,['cover'],0],devices:[rooms,['cover','climate','media_player','vacuum','lock','camera','sensor','binary_sensor'],12],scenes:[floors,['scene'],8],placements:[placements,GENIE_PLACE_DOMAINS,0]};
+ const groups={lights:[rooms,['light','switch'],0],covers:[floors,['cover'],0],shutters:[shutters,['cover'],0],devices:[rooms,['cover','climate','media_player','vacuum','lock','camera','sensor','binary_sensor'],12],scenes:[floors,['scene','script'],8],placements:[placements,GENIE_PLACE_DOMAINS,0]};
  for(const [key,items] of Object.entries(d.bindings)){
   if(key==='cover'){if(entityDomain(items)!=='cover')throw Error('entity');continue}
   if(!Object.hasOwn(groups,key)||!isRecord(items))throw Error('bindings');
   const [locations,domains,limit]=groups[key];
   for(const [location,value] of Object.entries(items)){
+   if(key==='scenes'){
+    if(!locations.has(location)||!Array.isArray(value)||value.length>limit)throw Error('shortcuts');
+    const ids=value.map(entry=>{
+     if(typeof entry!=='string'&&(!isRecord(entry)||Object.keys(entry).some(k=>!['entity','name','icon'].includes(k))||
+      ('name' in entry&&(typeof entry.name!=='string'||!entry.name.trim()||entry.name.length>100))||
+      ('icon' in entry&&!GENIE_QUICK_ICONS.includes(entry.icon))))throw Error('shortcut details');
+     const id=quickID(entry);if(!quickDomain(id))throw Error('shortcut entity');return id;
+    });if(new Set(ids).size!==ids.length)throw Error('duplicate shortcut');continue;
+   }
    if(!locations.has(location)||(!limit&&!domains.includes(entityDomain(value)))||
       (limit&&(!Array.isArray(value)||value.length>limit||new Set(value).size!==value.length||value.some(id=>!domains.includes(entityDomain(id))))))throw Error('entity');
   }
@@ -91,6 +104,35 @@ class GenieFloorplanEditor extends HTMLElement {
   row.append(this.field(title,sel));
   if(listLimit){const list=Array.isArray(selected)?selected:[];row.append(this.button('add-'+group,t.add,()=>{if(sel.value&&!list.includes(sel.value)&&list.length<listLimit){data[key]=[...list,sel.value];this.change();this.draw()}}));const chips=editDOM('div',{className:'binding-items'});for(const id of list){const b=this.button('',`${names.get(id)??id} ×`,()=>{data[key]=list.filter(v=>v!==id);this.change();this.draw()});b.setAttribute('aria-label',`${t.remove} ${names.get(id)??id}`);chips.append(b)}const wrapper=editDOM('div');wrapper.append(row,chips);return wrapper}
   sel.addEventListener('change',()=>{if(sel.value)data[key]=sel.value;else delete data[key];this.change()});return row
+ }
+ quickActions(floor){
+  const t=this.t,q=QUICK_EDITOR_COPY[this.lang], data=this.draft.bindings.scenes, list=Array.isArray(data[floor])?[...data[floor]]:[], states=this._hass.states||{};
+  const selected=new Set(list.map(quickID)), friendly=id=>states[id]?.attributes?.friendly_name||id;
+  const wrapper=editDOM('section',{className:'ve-quick-editor',id:'ve-quick-editor'});
+  const heading=editDOM('h4',{},q.title), picker=editDOM('select',{id:'ve-quick-select',disabled:list.length>=8});
+  picker.append(editDOM('option',{value:''},t.choose));
+  for(const id of Object.keys(states).filter(id=>quickDomain(id)&&!selected.has(id)).sort((a,b)=>String(friendly(a)).localeCompare(friendly(b),this.lang)||a.localeCompare(b)))picker.append(editDOM('option',{value:id},`${friendly(id)} (${id})`));
+  const update=(rows,focus)=>{if(rows.length)data[floor]=rows;else delete data[floor];this.change();if(focus){this.draw();this.shadowRoot.getElementById(focus)?.focus({preventScroll:true});}};
+  const bar=editDOM('div',{className:'binding-row'});
+  const add=this.button('add-scenes',t.add,()=>{if(quickDomain(picker.value)&&!selected.has(picker.value)&&list.length<8)update([...list,picker.value],`quick-name-${list.length}`);},{disabled:true});
+  picker.addEventListener('change',()=>{add.disabled=!picker.value;});
+  bar.append(this.field(q.entity,picker),add);wrapper.append(heading,editDOM('p',{className:'intro'},q.note),bar);
+  if(!list.length)return wrapper;
+  const ordered=editDOM('ol',{className:'ve-quick-list'});
+  for(const [i,entry] of list.entries()){
+   const id=quickID(entry),name=editDOM('input',{id:`quick-name-${i}`,type:'text',maxLength:100,value:entry?.name||'',placeholder:friendly(id),dir:'auto'});
+   const ico=editDOM('select',{id:`quick-icon-${i}`});
+   ico.append(editDOM('option',{value:''},q.auto));
+   for(const [index,key] of GENIE_QUICK_ICONS.entries())ico.append(editDOM('option',{value:key,selected:entry?.icon===key},q.icons[index]));
+   const edit=()=>{const options={entity:id};const nameValue=name.value.trim();if(nameValue)options.name=nameValue;if(ico.value)options.icon=ico.value;list[i]=Object.keys(options).length>1?options:id;update([...list]);};
+   name.addEventListener('change',edit);ico.addEventListener('change',edit);
+   const row=editDOM('li'), order=editDOM('div',{className:'ve-quick-order'}), eid=editDOM('bdi',{className:'ve-quick-id'},id);
+   const reorder=(j,which)=>{if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];const direction=which==='up'&&j===0?'down':which==='down'&&j===list.length-1?'up':which;update([...list],`quick-${direction}-${j}`);};
+   const control=(which,glyph,label,fn,disabled=false)=>{const b=this.button(`quick-${which}-${i}`,glyph,fn,{disabled,title:label});b.setAttribute('aria-label',`${label}: ${friendly(id)}`);return b;};
+   order.append(control('up','↑',q.earlier,()=>reorder(i-1,'up'),i===0),control('down','↓',q.later,()=>reorder(i+1,'down'),i===list.length-1),control('remove','×',t.remove,()=>update(list.filter((_,j)=>j!==i),list.length>1?`quick-name-${Math.min(i,list.length-2)}`:'ve-quick-select')));
+   row.append(eid,this.field(q.name,name),this.field(q.icon,ico),order);ordered.append(row);
+  }
+  wrapper.append(ordered);return wrapper;
  }
  viewerDirty(){return this.viewers.size!==this.savedViewers.length||this.savedViewers.some(id=>!this.viewers.has(id))}
  viewerPanel(){

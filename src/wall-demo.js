@@ -6,14 +6,17 @@ for(const f of fixture.scene.floors){
   const id=`scene.demo_${f.id}`;scenes[f.id]=[id];states[id]={state:'scening',attributes:{friendly_name:'Evening'}};
 }
 fixture.scene.floors[0].shutters=[{id:'demo-window',name:'תריס מערבי',nameEn:'West shade',x:55,y:19,width:11,height:5}];
+scenes.main.push({entity:'script.demo_reading',name:'Reading lights',icon:'light'});
+states['script.demo_reading']={state:'off',attributes:{friendly_name:'Reading lights'}};
 states[shutters['demo-window']]={state:'open',attributes:{current_position:72,supported_features:15,friendly_name:'West shade'}};
 let language='he';
 const mock={states,user:{id:'offline-demo'},connection:{},connected:true,language,
- callWS:async()=>({...fixture,bindings:{lights,shutters,placements,scenes}}),
+ callWS:async m=>m.type==='genie_floorplan/run_script'?mock.callService('script','turn_on',{entity_id:m.entity_id}):({...fixture,bindings:{lights,shutters,placements,scenes}}),
  callService:async(domain,service,data)=>{
   const entry=states[data.entity_id];if(!entry)return;
   if(domain==='light'){entry.state=service==='toggle'?(entry.state==='on'?'off':'on'):'on';if(data.rgb_color)entry.attributes.rgb_color=data.rgb_color;if(data.brightness_pct)entry.attributes.brightness=Math.round(data.brightness_pct*2.55);}
   if(domain==='cover'&&service!=='stop_cover'){const p=data.position??(service==='open_cover'?100:0);entry.state=p?'open':'closed';entry.attributes.current_position=p;}
+  if(domain==='script'&&data.entity_id==='script.demo_reading'){const f=fixture.scene.floors[0];for(const [i,r] of f.rooms.entries())states[lights[r.id]].state=i===0?'on':'off';}
   if(domain==='scene'){const f=fixture.scene.floors.find(f=>scenes[f.id][0]===data.entity_id);for(const [i,r] of f.rooms.entries())states[lights[r.id]].state=i%2===0?'on':'off';}
   demo.hass={...mock};
  }};

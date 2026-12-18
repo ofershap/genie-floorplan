@@ -71,7 +71,8 @@ async def run(directory):
     h = HomeAssistant(directory)
     loader.async_setup(h)
     h.config.skip_pip = True
-    cfg = {'http': {'server_host': '127.0.0.1', 'server_port': port, 'ip_ban_enabled': False}, 'genie_floorplan': {}, 'light': {}, 'cover': {}}
+    cfg = {'http': {'server_host': '127.0.0.1', 'server_port': port, 'ip_ban_enabled': False}, 'genie_floorplan': {}, 'light': {}, 'cover': {},
+           'script': {'fixture': {'alias': 'Fictional script', 'sequence': [{'action': 'light.turn_on', 'target': {'entity_id': 'light.fixture'}}]}}}
     assert await async_from_config_dict(cfg, h) is h
     assert 'genie_floorplan' in h.config.components
     admin = await h.auth.async_create_user('Synthetic admin', group_ids=[GROUP_ID_ADMIN])
@@ -184,6 +185,7 @@ async def run(directory):
             floor['placements']=[{'id':'placed-light','name':'Fictional lamp','x':42,'y':42,'effect':[48,48],'kind':'light','icon':'light'}]
             floor['shutters'][0].update(endpoints=[[25,30],[45,24]],control=[21,32],icon='shade')
             multi['bindings']['placements']={'placed-light':'light.fixture'}
+            multi['bindings']['scenes']={floor['id']:['scene.fixture',{'entity':'script.fixture','name':'Fictional script','icon':'light'}]}
             imported=await request(session,base,a,'imported','save_home',home=multi,revision=None)
             assert imported['success'],imported
             added=await request(session,base,a,'imported','get_editable')
@@ -197,8 +199,21 @@ async def run(directory):
             reader=await request(session,base,n,'imported');assert reader['result']==multi
             limited_reader=await request(session,base,limited,'imported')
             assert limited_reader['result']['bindings']['shutters']=={} and limited_reader['result']['bindings']['placements']=={}
+            assert limited_reader['result']['bindings']['scenes']=={floor['id']:[]}
             assert limited_reader['result']['scene']==multi['scene']   # Geometry remains visible; inaccessible entity IDs do not.
             print('Visual editor: source dimensions, two-ended shutter, and independent placement round-trip; restricted reader receives no placed entity ID')
+            h.states.async_set('light.fixture', 'off')
+            script_call={'floor_id':floor['id'],'entity_id':'script.fixture'}
+            no_script=await request(session,base,ro,'imported','run_script',**script_call)
+            assert not no_script['success'] and h.states.is_state('light.fixture','off'),no_script
+            no_view=await request(session,base,d,'imported','run_script',**script_call)
+            assert not no_view['success'] and no_view['error']['code']=='unauthorized'
+            wrong_floor=await request(session,base,n,'imported','run_script',**{**script_call,'floor_id':'upper'})
+            assert not wrong_floor['success'] and wrong_floor['error']['code']=='unauthorized'
+            yes_script=await request(session,base,n,'imported','run_script',**script_call)
+            await h.async_block_till_done()
+            assert yes_script['success'] and h.states.is_state('light.fixture','on'),yes_script
+            print('Shortcut permissions: server-side read-only and missing-map-grant script refusal, member script success, restricted metadata filtering')
             cover_action={'domain':'cover','service':'open_cover','service_data':{'entity_id':'cover.fixture_west'}}
             assert h.states.is_state('cover.fixture_west','closed')
             no_cover=await request(session,base,ro,None,'call_service',**cover_action)

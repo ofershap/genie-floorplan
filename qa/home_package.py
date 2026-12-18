@@ -57,6 +57,21 @@ class PackageTest(unittest.TestCase):
             with self.subTest(reason=reason), self.assertRaises(ValueError):
                 storage.validate_editable_home(p)
 
+    def test_legacy_scene_and_script_metadata(self):
+        package = shutter_fixture()
+        entries = ['scene.legacy', {'entity': 'script.example', 'name': 'שם לדוגמה', 'icon': 'light'}]
+        package['bindings']['scenes'] = {'main': entries}
+        schema = json.loads((ROOT / 'docs/schema/home-package.schema.json').read_text())
+        Draft202012Validator(schema).validate(package)
+        with tempfile.TemporaryDirectory() as tmp:
+            revision = storage.save_home(tmp, 'mixed-shortcuts', package, None)
+            self.assertEqual(storage.read_home(tmp, 'mixed-shortcuts'), (package, revision, []))
+        for invalid in [dict(entity='lock.fixture'), dict(entity='script.example'),
+                        dict(entity='script.invalid', icon='<svg>'), dict(entity='script.invalid', name=' '),
+                        dict(entity='script.invalid', service='reload'), dict(icon='script')]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                storage.validate_editable_home({**package, 'bindings': {**package['bindings'], 'scenes': {'main': [*entries, invalid]}}})
+
     def test_cli(self):
         with tempfile.TemporaryDirectory() as tmp:
             package=Path(tmp)/'fixture.home.json'

@@ -26,6 +26,8 @@ TYPES = {'png': 'PNG', 'jpeg': 'JPEG', 'webp': 'WEBP'}
 DOMAINS = {'cover', 'climate', 'media_player', 'vacuum', 'lock', 'camera', 'sensor', 'binary_sensor'}
 PLACEMENT_DOMAINS = (DOMAINS - {'cover'}) | {'light', 'switch', 'fan', 'scene'}
 PLACEMENT_ICONS = {'light', 'shade', 'fan', 'switch', 'climate', 'media', 'sensor', 'lock', 'camera', 'vacuum', 'scene', 'device'}
+QUICK_ICONS = PLACEMENT_ICONS | {'script'}
+QUICK_DOMAINS = {'scene', 'script'}
 PLACEMENT_KINDS = {'auto', 'light', 'fan', 'switch', 'device'}
 
 def _pair(value):
@@ -214,12 +216,26 @@ def validate_home(home):
         _raster(asset)
     if set(bindings)-{'cover','covers','shutters','lights','devices','scenes','placements'} or 'cover' in bindings and not _entity(bindings['cover'],{'cover'}):
         raise ValueError('Invalid bindings')
-    for name,allowed,ids,limit in [('lights',{'light','switch'},room_ids,0),('covers',{'cover'},floor_ids,0),('shutters',{'cover'},shutter_ids,0),('devices',DOMAINS,room_ids,12),('scenes',{'scene'},floor_ids,8),('placements',PLACEMENT_DOMAINS,placement_ids,0)]:
+    for name,allowed,ids,limit in [('lights',{'light','switch'},room_ids,0),('covers',{'cover'},floor_ids,0),('shutters',{'cover'},shutter_ids,0),('devices',DOMAINS,room_ids,12),('scenes',QUICK_DOMAINS,floor_ids,8),('placements',PLACEMENT_DOMAINS,placement_ids,0)]:
         items=bindings.get(name,{})
         if not isinstance(items,dict) or set(items)-ids:
             raise ValueError('Invalid binding location')
         for value in items.values():
-            if limit:
+            if name == 'scenes':
+                if not isinstance(value, list) or len(value) > limit:
+                    raise ValueError('Invalid shortcuts')
+                ids = []
+                for entry in value:
+                    if isinstance(entry, dict):
+                        if (set(entry) - {'entity', 'name', 'icon'} or
+                                'name' in entry and (not isinstance(entry['name'], str) or not entry['name'].strip() or len(entry['name'].encode('utf-16-le', 'surrogatepass')) > 200) or
+                                'icon' in entry and (not isinstance(entry['icon'], str) or entry['icon'] not in QUICK_ICONS)):
+                            raise ValueError('Invalid shortcut fields')
+                        entry = entry.get('entity')
+                    if not _entity(entry, allowed) or entry in ids:
+                        raise ValueError('Invalid shortcut entity')
+                    ids.append(entry)
+            elif limit:
                 if not isinstance(value,list) or len(value)>limit or not all(_entity(e,allowed) for e in value) or len(set(value))!=len(value):
                     raise ValueError('Invalid entity bindings')
             elif not _entity(value,allowed):

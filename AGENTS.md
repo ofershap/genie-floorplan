@@ -26,7 +26,7 @@ All coordinates are percentages of the full uncropped raster. `x` grows toward t
 | `lights` | room ID | one `light.*` or `switch.*` |
 | `shutters` | shutter ID | one `cover.*` per placed shutter |
 | `devices` | room ID | up to 12 distinct `cover`, `climate`, `media_player`, `vacuum`, `lock`, `camera`, `sensor` or `binary_sensor` IDs |
-| `scenes` | floor ID | up to 8 distinct `scene.*` IDs |
+| `scenes` | floor ID | up to 8 distinct `scene.*` or `script.*` entries in display order; strings or `{ "entity": "script.example", "name": "Example", "icon": "script" }` (name and icon optional) |
 | `covers` | floor ID | existing single `cover.*` control, kept for compatibility |
 
 Do not use both a placed shutter and a legacy cover for the same entity. Old packages with `scene.coverFloor` and `bindings.cover` still work. Unmapped entries may be left out. Never guess real entity IDs from labels or use a fixture ID on a live system. Check the actual HA entity registry and ask the homeowner about unresolved mappings. A viewer grant exposes the map, not additional device permissions. Unreadable bindings are omitted and HA handles control authorization. Sensors are read-only in the card; secondary devices use HA's own details dialog.
