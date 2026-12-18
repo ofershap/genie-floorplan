@@ -99,3 +99,8 @@
 .gc:is([data-gc-wall],[data-gc-view=native],[data-gc-view=viewport]) .gc-floors button[aria-current=true]{background:#d9e9e5;color:#182823}
 .gc:is([data-gc-wall],[data-gc-view=native],[data-gc-view=viewport]) .gc-floors .gc-rail-menu{background:#26363bef}
 @media (max-height:500px) and (orientation:landscape){.gc-dialog:has(.gc-display-settings){width:min(570px,calc(100% - 24px));max-height:calc(100dvh - 24px)}.gc-display-settings{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px}.gc-display-settings>p{margin:2px 0;line-height:1.3}.gc-display-settings>button{grid-column:1/-1}}
+/* Keep the divider inside the button so overflow counts and tap targets stay intact. */
+.gc :is(.gc-bottom,.gc-shortcut-list) [data-icon=sun] svg{color:#ffce54;filter:drop-shadow(0 0 1px #624207)}
+.gc :is(.gc-bottom,.gc-shortcut-list) [data-icon=moon] svg{color:#a6ceff;filter:drop-shadow(0 0 1px #152f55)}
+.gc-bottom :is([data-group=day]+[data-group=shade],[data-group=shade]+[data-group=day]){position:relative}
+.gc-bottom :is([data-group=day]+[data-group=shade],[data-group=shade]+[data-group=day])::before{content:"";position:absolute;inset-inline-start:-2px;inset-block:28%;border-inline-start:1px solid currentColor;opacity:.32;pointer-events:none}

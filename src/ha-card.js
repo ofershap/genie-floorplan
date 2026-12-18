@@ -7,7 +7,7 @@ const HA_HE_STATES={on:'פעיל',off:'כבוי',open:'פתוח',closed:'סגו�
 const isRecord = value => value && typeof value==='object'&&!Array.isArray(value);
 const entityDomain = id => typeof id==='string'&&GENIE_ENTITY.test(id)?id.split('.')[0]:null;
 const live = value => typeof value?.state==='string'&&!['unknown','unavailable'].includes(value.state);
-const GENIE_QUICK_ICONS = [...GENIE_PLACE_ICONS,'script'];
+const GENIE_QUICK_ICONS = [...GENIE_PLACE_ICONS,'script','sun','moon','shadeOpen','shadeClosed'];
 const quickID = entry => typeof entry==='string'?entry:entry?.entity;
 const quickDomain = id => ['scene','script'].includes(entityDomain(id));
 const quickReady = (id,value) => entityDomain(id)==='scene'?sceneReady(value):live(value);
