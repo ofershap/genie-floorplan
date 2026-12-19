@@ -53,8 +53,8 @@ states['scene.demo_morning']=state('unknown','בוקר טוב');states['scene.de
   for(const a of ['open','stop','close'])await $(`#gc-${a}`).click();
   await $('#gc-cover-range').focus();await p.keyboard.press('End');
   assert.deepEqual(await p.evaluate(()=>fixtureQA.calls.map(([d,s,p])=>[d,s,p.entity_id,p.position])),[['cover','open_cover','cover.demo_west',undefined],['cover','stop_cover','cover.demo_west',undefined],['cover','close_cover','cover.demo_west',undefined],['cover','set_cover_position','cover.demo_west',100]]);
-  assert.equal(await $('#gc-range-value').innerText(),'68%');
-  for(const [key,position] of [['ArrowUp',69],['ArrowDown',67],['Home',0]]){await p.keyboard.press(key);assert.deepEqual(await p.evaluate(()=>fixtureQA.calls.at(-1)),['cover','set_cover_position',{entity_id:'cover.demo_west',position}]);}
+  assert.equal(await $('#gc-range-value').innerText(),'100%');
+  for(const [key,position] of [['ArrowDown',99],['ArrowUp',100],['Home',0]]){await p.keyboard.press(key);assert.deepEqual(await p.evaluate(()=>fixtureQA.calls.at(-1)),['cover','set_cover_position',{entity_id:'cover.demo_west',position}]);}
   assert.deepEqual(await $('.gc-cover-actions button').evaluateAll(el=>el.map(x=>[x.id,x.getAttribute('aria-label'),x.querySelector('svg')!==null])),[['gc-open','פתח',true],['gc-stop','עצור',true],['gc-close','סגור',true]]);
   const ordered=await $('.gc-cover-actions button').evaluateAll(el=>el.map(x=>x.getBoundingClientRect().x));assert(ordered[0]>ordered[1]&&ordered[1]>ordered[2]);
   const slider=$('#gc-cover-range'), box=await slider.boundingBox(), x=box.x+box.width/2;
@@ -62,7 +62,26 @@ states['scene.demo_morning']=state('unknown','בוקר טוב');states['scene.de
   const proposed=Number((await $('#gc-range-value').innerText()).slice(0,-1));assert(proposed>68&&proposed<100,`drag up should reveal the window: ${proposed}`);
   assert.equal(await p.evaluate(()=>fixtureQA.calls.length),7);await p.mouse.up();
   assert.deepEqual(await p.evaluate(()=>fixtureQA.calls.at(-1)),['cover','set_cover_position',{entity_id:'cover.demo_west',position:proposed}]);
-  assert.equal(await $('#gc-range-value').innerText(),'68%');
+  assert.equal(await $('#gc-range-value').innerText(),proposed+'%');
+  const report=pos=>p.evaluate(pos=>{fixtureQA.h.states['cover.demo_west'].attributes.current_position=pos;fixtureQA.update();},pos);
+  await report(70);assert.equal(await slider.inputValue(),String(proposed));
+  await report(proposed);assert.equal(await slider.inputValue(),String(proposed));
+  await report(100);
+  const setPosition=pos=>slider.evaluate((range,value)=>{
+    range.value=String(value);
+    for(const type of ['input','change'])range.dispatchEvent(new Event(type,{bubbles:true}));
+  },pos);
+  await setPosition(38);
+  await p.evaluate(()=>{fixtureQA.h.states['cover.demo_west'].state='closing';fixtureQA.update();});
+  assert.equal(await slider.inputValue(),'38');
+  assert.equal(await $('#gc-range-value').innerText(),'38%');
+  assert.match(await $('.gc-cover-state').innerText(),/38%.*100%/);
+  await p.screenshot({path:path.join(shots,`pending-shade-${width}.png`)});
+  await report(82);assert.equal(await slider.inputValue(),'38');
+  await setPosition(49);await report(38);assert.equal(await slider.inputValue(),'49');
+  await $('#gc-stop').click();assert.equal(await slider.inputValue(),'38');
+  await p.evaluate(()=>{fixtureQA.h.states['cover.demo_west'].state='open';fixtureQA.update();});
+  await report(68);assert.equal(await slider.inputValue(),'68');
   await p.evaluate(()=>{delete fixtureQA.h.states['cover.demo_west'].attributes.current_position;fixtureQA.update();});
   await card.getByText('אחוז הפתיחה לא ידוע',{exact:true}).waitFor();assert.equal(await slider.count(),0);assert.equal(await $('#gc-open').count(),1);
   await p.evaluate(()=>{fixtureQA.h.states['cover.demo_west'].attributes.current_position=68;fixtureQA.update();});
@@ -73,7 +92,7 @@ states['scene.demo_morning']=state('unknown','בוקר טוב');states['scene.de
   if(width<=720){await $('#gc-more').click();await $('#gc-dialog [data-category=climate]').click();}else await $('#gc-categories [data-category=climate]').click();
   assert.equal(await $('[data-open=cover]').count(),0);assert.equal(await $('[data-open=climate]').count(),1);assert.equal(await $('#gc-lights').innerHTML(),before);
   await $('[data-open=climate]').click();await $('[data-device]').click();assert.deepEqual(await p.evaluate(()=>fixtureQA.events),['climate.demo_air']);
-  await $('[data-scene]').first().click();assert.deepEqual(await p.evaluate(()=>fixtureQA.calls.at(-1)),['scene','turn_on',{entity_id:'scene.demo_morning'}]);
+  await $('[data-scene]').first().click();await $('#gc-run-shortcut').click();assert.deepEqual(await p.evaluate(()=>fixtureQA.calls.at(-1)),['scene','turn_on',{entity_id:'scene.demo_morning'}]);
   if(await $('.gc-rail-menu').isVisible()){await $('.gc-rail-menu').click();await $('#gc-dialog [data-floor="1"]').click();}else await $('[data-floor="1"]').click();await $('#art').evaluate(img=>img.decode());assert.equal(await $('[data-category=climate]:visible').count(),0);assert(await $('#gc-bottom').isHidden());
   await p.evaluate(()=>{fixtureQA.h.connected=false;fixtureQA.update()});assert(await card.getByText('לא מחובר',{exact:true}).count());
   await p.evaluate(()=>{fixtureQA.h.connected=true;fixtureQA.h.user={id:'rebound'};fixtureQA.h.callWS=async()=>{throw {code:'unauthorized'}};fixtureQA.update()});await card.getByText('אין לך הרשאה לצפות במפה הזאת.').waitFor();assert.equal(await $('#art').count(),0);
