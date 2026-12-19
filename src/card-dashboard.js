@@ -58,21 +58,26 @@ const genieCardLayout = `<main class="gc" aria-label="Genie Floorplan">
 
 // Keep a short, device-local history. Never persist messages, URLs, stacks or entity data.
 function genieDiagnostics(on,scope){
-  const key='genie.diagnostics.v1:'+String(scope||'default');
+  const partition=genieDisplayKey(scope);
+  const key=partition?.replace('genie.display.v1.','genie.diagnostics.v2.');
+  const legacy='genie.diagnostics.v1:'+String(scope||'default');
   let rows=[],saved=true,connected,last=Date.now(),lastError=0;
   try{
-    const data=JSON.parse(localStorage.getItem(key)||'[]');
+    const data=JSON.parse(key?(localStorage.getItem(key)??localStorage.getItem(legacy)??'[]'):'[]');
     if(Array.isArray(data))rows=data.slice(-99).filter(r=>Array.isArray(r)&&Number.isFinite(r[0])&&typeof r[1]==='string'&&r[1].length<64);
   }catch{}
   function record(event){
     rows.push([Date.now(),event]);
     if(rows.length>100)rows.shift();
+    if(!key){saved=false;return;}
     try{localStorage.setItem(key,JSON.stringify(rows));}catch{saved=false;}
   }
   const nav=performance.getEntriesByType?.('navigation')?.[0];
   const first=!window.__genieMapMounted;
   window.__genieMapMounted=true;
   record(first?(nav?.type==='reload'?'Page reload':'Page start'):'Map remounted');
+  // Remove only this scope's legacy log after the first successful write.
+  if(saved&&key){try{localStorage.removeItem(legacy);}catch{}}
   on(window,'pagehide',()=>record('Page hidden'));
   on(window,'pageshow',e=>{last=Date.now();if(e.persisted)record('Page restored');});
   on(document,'visibilitychange',()=>{last=Date.now();record(document.hidden?'Background':'Foreground');});

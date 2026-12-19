@@ -69,12 +69,20 @@ async function mount(p,url){
   A.deepEqual(errors,[]);console.log(JSON.stringify({width,height,engine:wk?'WebKit':'Chromium',isNative,actual,coverage:'regular wall hidden floor light cover fullscreen'}));await p.close();
  }
  const p=await b.newPage({viewport:{width:1180,height:820},reducedMotion:'reduce'});p.setDefaultTimeout(5000);
+ await p.addInitScript(()=>{if(!sessionStorage.getItem('seeded')){
+   localStorage.setItem('genie.diagnostics.v1:test-user,fixture',JSON.stringify([[100,'Page hidden']]));
+   sessionStorage.setItem('seeded','1');
+ }});
  const q=await mount(p,base);
  await p.evaluate(()=>{const e=document.querySelector('genie-floorplan').shadowRoot.querySelector('.gc');e.requestFullscreen=()=>Promise.reject(new DOMException('denied','NotAllowedError'));});
  await q('#gc-fullscreen').click();await waitAttr(q,'data-gc-view','viewport');await shot(p,1180,820,'fallback');
  await q('#gc-more').click();await p.keyboard.press('Escape');A(await q('#gc-dialog').isHidden());A.equal(await q('.gc').getAttribute('data-gc-view'),'viewport');await p.keyboard.press('Escape');await waitAttr(q,'data-gc-view','');
  await opts(q);await q('#gc-display-wall').check();await q('#gc-display-floors').uncheck();await q('[data-display-pref=scale]').fill('125');await q('[data-display-pref=opacity]').fill('50');await q('#gc-dismiss').click();
- const records=await p.evaluate(()=>({keys:Object.keys(localStorage),values:Object.values(localStorage)}));A.equal(records.keys.length,1);A(!JSON.stringify(records).includes('test-user'));A(!JSON.stringify(records).includes('fixture'));A(!JSON.stringify(records).includes('data:image'));
+ const records=await p.evaluate(()=>({keys:Object.keys(localStorage),values:Object.values(localStorage)}));A.equal(records.keys.length,2);
+ A.equal(records.keys.filter(k=>/^genie\.display\.v1\.[a-f0-9]+$/.test(k)).length,1);
+ const idx=records.keys.findIndex(k=>/^genie\.diagnostics\.v2\.[a-f0-9]+$/.test(k));
+ A(idx>=0);A.deepEqual(JSON.parse(records.values[idx])[0],[100,'Page hidden']);
+ A(!JSON.stringify(records).includes('test-user'));A(!JSON.stringify(records).includes('fixture'));A(!JSON.stringify(records).includes('data:image'));
  await mount(p,base);await waitAttr(q,'data-gc-wall','');A(await q('#gc-floors').isHidden());A.equal(await q('.gc').evaluate(e=>Number(e.style.getPropertyValue('--gc-marker-scale')).toFixed(3)),'1.125');
  await p.setViewportSize({width:844,height:390});await p.waitForFunction(()=>Math.abs(document.querySelector('genie-floorplan').shadowRoot.querySelector('.gc').getBoundingClientRect().bottom-390)<2);
  await p.setViewportSize({width:390,height:844});await p.waitForFunction(()=>Math.abs(document.querySelector('genie-floorplan').shadowRoot.querySelector('.gc').getBoundingClientRect().bottom-844)<2);
