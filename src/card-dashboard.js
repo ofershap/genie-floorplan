@@ -136,6 +136,66 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
       node.style.transform='scaleX('+Math.min(1,(m.position+elapsed)/m.duration)+')';
     }
   }
+  const searchText=language==='he'
+    ? ['חיפוש שירים','שם שיר או אמן','חיפוש','מחפש…','לא נמצאו שירים','החיפוש נכשל. נסו שוב','לא ניתן לנגן את השיר','טוען שיר…']
+    : ['Search songs','Song or artist','Search','Searching…','No songs found','Search failed. Try again','Could not play this song','Loading track…'];
+  const glass='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.6"/><path d="m15 15 6 6"/></svg>';
+  function openSearch(i,source){
+    const p=current().placements[i],x=state.placements?.[p?.id];
+    if(!state.online||!x?.available||!x.music?.searchable)return;
+    open({kind:'search',p,key:x.key,items:[],seq:0},source);
+    $('np-query').focus({preventScroll:true});
+  }
+  function searchValid(s){
+    return panel===s&&dialog.open&&!controls.signal.aborted;
+  }
+  function showMatches(s){
+    $('np-results').innerHTML=s.items.map((item,i)=>button('',`data-song="${i}"`,'<bdi>'+esc(item.title)+'</bdi>'+musicIcon('play'))).join('');
+  }
+  async function searchSongs(s){
+    if(s.busy||!searchValid(s))return;
+    const query=$('np-query').value.trim(),seq=++s.seq;
+    s.items=[];showMatches(s);
+    $('np-message').textContent=query?searchText[3]:'';
+    if(!query)return;
+    try{
+      const items=await adapter.search(s.p,s.key,query);
+      if(!searchValid(s)||seq!==s.seq)return;
+      s.items=items;showMatches(s);
+      $('np-message').textContent=items.length?'':searchText[4];
+    }catch{
+      if(searchValid(s)&&seq===s.seq)$('np-message').textContent=searchText[5];
+    }
+  }
+  function queueSearch(s,delay){
+    clearTimeout(s.timer);
+    s.seq++;s.items=[];showMatches(s);
+    $('np-message').textContent='';
+    if(delay)s.timer=setTimeout(()=>searchSongs(s),delay);
+    else searchSongs(s);
+  }
+  on(root,'input',e=>{
+    if(panel?.kind==='search'&&e.target.id==='np-query'&&!panel.busy)queueSearch(panel,500);
+  });
+  on(root,'submit',e=>{
+    if(panel?.kind!=='search'||e.target.id!=='np-form')return;
+    e.preventDefault();if(!panel.busy)queueSearch(panel,0);
+  });
+  async function chooseSong(s,i){
+    const item=s.items[i];if(!item||s.busy)return;
+    s.busy=true;
+    $('np-query').readOnly=true;
+    $('np-message').textContent=searchText[7];
+    try{
+      await adapter.playSong(s.p,s.key,item);
+      if(searchValid(s))dialog.close();
+    }catch{
+      if(searchValid(s)){
+        s.busy=false;$('np-query').readOnly=false;
+        $('np-message').textContent=searchText[6];
+      }
+    }
+  }
   function paintPlayer(f){
     const seen=new Set(), players=[];
     if(f.nowPlaying)f.placements.forEach((p,i)=>{
@@ -165,7 +225,8 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
       const art=show&&m.art?'<img alt="" loading="lazy" src="'+esc(m.art)+'">':'';
       const control=(cmd,index,flag)=>button('',`aria-label="${musicText[index]} · ${esc(p.name)}" data-np="${cmd}" data-player="${i}" ${ready&&(m.flags&flag)?'':'disabled'}`,musicIcon(cmd));
       const meta='<span class="np-art"><span>♫</span>'+art+'</span><span class="np-text"><bdi class="np-room">'+esc(p.name)+(show&&!playing&&m.status==='paused'?' · '+musicText[9]:'')+'</bdi><bdi class="np-track">'+esc(title)+'</bdi>'+(artist?'<bdi class="np-artist">'+esc(artist)+'</bdi>':'')+'</span>';
-      return '<div class="np-row">'+button('',`class="np-info" data-placement="${i}" aria-label="${label}" ${ready?'':'disabled'}`,meta)+
+      const lens=m.searchable&&adapter.search?button('',`class="np-search" data-search-player="${i}" aria-label="${searchText[0]} · ${esc(p.name)}" aria-haspopup="dialog" ${ready?'':'disabled'}`,glass):'';
+      return '<div class="np-row">'+lens+button('',`class="np-info" data-placement="${i}" aria-label="${label}" ${ready?'':'disabled'}`,meta)+
         (small?'':'<div class="np-actions">'+control('previous',2,16)+
         (playing?control('pause',4,1):control('play',3,16384))+control('next',5,32)+'</div>')+
         (show&&m.duration>0&&m.position!==null?'<span class="np-meter"><i data-meter="'+i+'"></i></span>':'')+'</div>';
@@ -253,7 +314,11 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   function renderPanel(){
     if(!panel)return;
     const previous=root.activeElement?.id, content=$('gc-panel-content');let heading='', html='';
-    if(panel.kind==='diagnostics'){
+    if(panel.kind==='search'){
+      heading=searchText[0]+' · '+panel.p.name;
+      html=`<form id="np-form"><input id="np-query" type="search" dir="auto" maxlength="160" autocomplete="off" enterkeyhint="search" aria-label="${searchText[1]}" placeholder="${searchText[1]}"><button type="submit" aria-label="${searchText[2]}">${glass}</button></form><div role="status" id="np-message"></div><div class="gc-rows" id="np-results"></div>`;
+      panelMarkup='';
+    }else if(panel.kind==='diagnostics'){
       heading=diagnosticTitle;
       html='<pre dir="ltr" style="white-space:pre-wrap;text-align:left;user-select:text;-webkit-user-select:text;font:13px/1.6 monospace">'+esc(diagnostics.report())+'</pre>';
     }else if(panel.kind==='display'){heading=display.copy.title;html=display.settings();}
@@ -341,7 +406,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     footer.dataset.count=scenes.length;
     const footerMarkup=scenes.map(shortcutButton).join('')+(scenes.length>2?button(qc.more,`class="gc-more-actions" data-open="shortcuts" aria-haspopup="dialog" aria-label="${esc(qc.more)}" title="${esc(qc.more)}"`,icon('more')):'');
     if(shortcutMarkup!==footerMarkup){shortcutMarkup=footerMarkup;footer.innerHTML=footerMarkup;}
-    if(dialog.open&&panel?.kind!=='display')renderPanel();fit();
+    if(dialog.open&&!['display','search'].includes(panel?.kind))renderPanel();fit();
     if(!dialog.open){
       if(focused.floor!==undefined)$('gc-floors').querySelector($('gc-floors').classList.contains('gc-compact-rail')?'.gc-rail-menu':`[data-floor="${focused.floor}"]`)?.focus({preventScroll:true});
       else if(focused.open&&focused.key!==undefined)$('gc-targets').querySelector(`[data-open="${focused.open}"][data-key="${focused.key}"]`)?.focus({preventScroll:true});
@@ -374,6 +439,8 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   on(root,'keydown',e=>{const b=lightPressTarget(e);if(!b||!(e.key==='F10'&&e.shiftKey||e.key==='Enter'&&e.altKey||e.key==='ContextMenu'))return;e.preventDefault();lightGesture(b,true);});
   on(root,'click',e=>{
     const b=e.target.closest('button'), d=b?.dataset;if(!d||!shell.contains(b))return;
+    if(d.searchPlayer!==undefined){openSearch(+d.searchPlayer,b);return;}
+    if(d.song!==undefined&&panel?.kind==='search'){chooseSong(panel,+d.song);return;}
     if(d.npSize!==undefined){
       minimized.set(current().id,!playerBox.classList.contains('mini'));paintPlayer(current());
       playerBox.querySelector('.np-size')?.focus({preventScroll:true});return;
@@ -410,8 +477,8 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   on(window,'pointercancel',()=>{const slider=$('gc-cover-range');pendingCoverPosition=null;if(drawing&&slider){slider.value=slider.dataset.reported;paintCover(slider);}release();});
   on(root,'change',e=>{const value=+e.target.value;if(e.target.id==='gc-cover-range'){if(drawing)pendingCoverPosition=value;else requestPosition(e.target,value);}if(e.target.id==='gc-light-range'){const r=current().rooms[panel?.index];if(r)action(()=>adapter.light(r,'brightness',value));}});
   on(dialog,'click',e=>{if(e.target===dialog&&!(e.detail>0&&lightClick?.long&&performance.now()-lightClick.t<100))dialog.close();});
-  on(dialog,'close',()=>{if(dialog.open)return;panel=null;const source=opener;opener=null;(source?.isConnected?source:source?.dataset.open&&$('gc-targets').querySelector(`[data-open="${source.dataset.open}"][data-key="${source.dataset.key}"]`)||(source?.dataset.open==='shortcuts'?$('gc-bottom').querySelector('.gc-more-actions'):null)||$('gc-more'))?.focus({preventScroll:true});});
+  on(dialog,'close',()=>{if(dialog.open)return;clearTimeout(panel?.timer);panel=null;const source=opener;opener=null;(source?.isConnected?source:source?.dataset.open&&$('gc-targets').querySelector(`[data-open="${source.dataset.open}"][data-key="${source.dataset.key}"]`)||(source?.dataset.open==='shortcuts'?$('gc-bottom').querySelector('.gc-more-actions'):null)||$('gc-more'))?.focus({preventScroll:true});});
   display=mountGenieDisplay(root,{shell,dialog,language,scope:displayScope,on,fit,icon,openSettings:b=>open({kind:'display'},b),activity:()=>drawing||Boolean(pressedLight)});
   render();
-  return {closeFullscreen:()=>display.closeFullscreen(),update(next){diagnostics.connection(next.online);const key=JSON.stringify([next.rooms,next.unplaced,next.shutters,next.placements,next.scenes,next.online]);if(key===snapshotKey&&!next.force)return;snapshotKey=key;state=next;if(drawing||pressedLight)changesPending=true;else render();},dispose(){diagnostics.dispose();clearInterval(timer);clearTimeout(noticeTimer);observer.disconnect();controls.abort();display.dispose();}};
+  return {closeFullscreen:()=>display.closeFullscreen(),update(next){diagnostics.connection(next.online);const key=JSON.stringify([next.rooms,next.unplaced,next.shutters,next.placements,next.scenes,next.online]);if(key===snapshotKey&&!next.force)return;snapshotKey=key;state=next;if(drawing||pressedLight)changesPending=true;else render();},dispose(){clearTimeout(panel?.timer);diagnostics.dispose();clearInterval(timer);clearTimeout(noticeTimer);observer.disconnect();controls.abort();display.dispose();}};
 }

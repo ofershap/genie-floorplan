@@ -16,7 +16,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   window.calls=[];window.h={user:{id:'example',is_admin:true},connected:true,connection:{},states:{},
     callWS:async q=>{if(q.home)window.home=structuredClone(q.home);return q.type.endsWith('get_home')?home:{home:structuredClone(home),revision:'a'}},
     callService:async(...args)=>calls.push(args)};
-  window.state=(room,status)=>{h.states['media_player.'+room]={state:status,attributes:{friendly_name:room,media_title:'זה מתחיל בצעד',media_artist:'עדי אברהמי',supported_features:16433,media_duration:200,media_position:90}};if(window.card)card.hass={...h}};
+  window.state=(room,status)=>{h.states['media_player.'+room]={state:status,attributes:{friendly_name:room,media_title:'זה מתחיל בצעד',media_artist:'עדי אברהמי',supported_features:16433|4194304,media_duration:200,media_position:90}};if(window.card)card.hass={...h}};
   state('lounge','idle');state('patio','idle');
   window.mount=(editor=false)=>{const el=document.createElement(editor?'genie-floorplan-editor':'genie-floorplan');document.body.replaceChildren(el);el.setConfig({home:'demo',language:'he'});el.hass=h;if(!editor)window.card=el};
   mount(true);
@@ -41,6 +41,39 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  await p.evaluate(()=>state('lounge','playing'));
  assert.match(await player.innerText(),/זה מתחיל/);
  if(process.env.SHOTS)await player.screenshot({path:'/tmp/single.png'});
+ await p.evaluate(()=>{
+   window.lastSearch=null;
+   const original=h.callWS;
+   h.callWS=async q=>{
+     if(q.type!=='media_player/search_media')return original(q);
+     window.lastSearch=q;
+     if(q.search_query==='slow')await new Promise(resolve=>setTimeout(resolve,300));
+     if(q.search_query==='none')return {result:[]};
+     return {result:[{media_class:'track',title:q.search_query+' <b>song</b>',can_play:true,media_content_id:'demo://track/12',media_content_type:'music'}]};
+   };
+ });
+ await p.evaluate(()=>{card.hass=h});
+ await p.tap('.np-search');
+ const query=p.locator('#np-query'),track=p.locator('[data-song]');
+ assert(await query.evaluate(e=>e.getRootNode().activeElement===e));
+ await query.fill('slow');await query.press('Enter');
+ await p.waitForFunction(()=>window.lastSearch?.search_query==='slow');
+ await query.fill('מוזיקה');
+ await p.evaluate(()=>state('lounge','paused'));
+ await query.press('Enter');await track.waitFor();
+ await p.waitForTimeout(400);
+ assert.equal(await track.innerText(),'מוזיקה <b>song</b>');
+ assert.equal(await track.locator('b').count(),0);
+ assert.equal(await p.evaluate(()=>lastSearch.media_content_id),'tracks');
+ assert.equal(await p.evaluate(()=>calls.length),0);
+ await track.tap();
+ assert.deepEqual(await p.evaluate(()=>calls.pop()),['media_player','play_media',{entity_id:'media_player.lounge',media_content_type:'music',media_content_id:'demo://track/12'}]);
+ await p.waitForSelector('#gc-dialog',{state:'hidden'});
+ await p.tap('.np-search');assert.equal(await query.inputValue(),'');
+ await query.fill('none');
+ await p.getByText('לא נמצאו שירים').waitFor();
+ await p.tap('#gc-dismiss');
+ await p.evaluate(()=>state('lounge','playing'));
  await p.tap('[data-np=pause]');await p.tap('[data-np=previous]');await p.tap('[data-np=next]');
  await p.evaluate(()=>state('lounge','paused'));await p.tap('[data-np=play]');
  await p.evaluate(()=>{state('lounge','playing');state('patio','playing')});
