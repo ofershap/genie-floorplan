@@ -69,6 +69,7 @@ class GenieFloorplan extends HTMLElement {
     this._scene=scene;this._bindings=bindings;
     this.shadowRoot.innerHTML=GENIE_COMPACT_STYLES+genieCardLayout;
     this._dashboard=mountCompactGenie(this.shadowRoot,{floors:scene.floors,language:this._lang(),homeName:this._config.homeName,displayScope:this._synthetic?['genie-fictional','demo']: [this._session?.user,this._config.home],adapter:{
+      search:(p,key,q)=>this._searchSongs(p,key,q),playSong:(p,key,item)=>this._playSong(p,key,item),
       light:(r,a,v)=>this._act(r,a,v), cover:(id,a,v)=>this._actCover(id,a,v), device:(r,i)=>this._device(r,i), placement:(p,a)=>this._actPlacement(p,a), scene:(f,i)=>this._quick(f,i),
       home:this._synthetic||!this._hass?.panels?null:()=>this.ownerDocument.defaultView.location.assign(genieHomeURL(this._config.homePath,this.ownerDocument.defaultView.location.origin))
     }});
@@ -124,11 +125,29 @@ class GenieFloorplan extends HTMLElement {
     if(['light','switch','fan'].includes(d)&&['on','off'].includes(v.state))return this._hass.callService(d,'toggle',{entity_id:id});
     this._more(id);
   }
+  _songTarget(p,key){
+    const id=this._id('placements',p.id);
+    if(!this._canAct()||id!==key||entityDomain(id)!=='media_player'||!live(this._entity(id)))throw Error('Player unavailable');
+    return id;
+  }
+  async _searchSongs(p,key,query){
+    const entity_id=this._songTarget(p,key);
+    const response=await this._hass.callWS({type:'media_player/search_media',entity_id,search_query:query,
+      media_content_type:'track',media_content_id:'tracks'});
+    return response.result.filter(t=>t?.can_play&&typeof t.title==='string'&&typeof t.media_content_id==='string'&&t.media_content_id&&
+      typeof t.media_content_type==='string'&&(!t.media_class||['track','music'].includes(t.media_class))).slice(0,20);
+  }
+  _playSong(p,key,item){
+    const entity_id=this._songTarget(p,key);
+    return this._hass.callService('media_player','play_media',{entity_id,
+      media_content_type:item.media_content_type,media_content_id:item.media_content_id});
+  }
   _nowPlaying(v){
     const a=v?.attributes||{},text=x=>typeof x==='string'?x.slice(0,180):'';
     const url=a.entity_picture;
     const art=typeof url==='string'&&/^\/api\/(media_player_proxy|image_proxy|image|media_source_proxy)\//.test(url)?url:'';
     return {status:v?.state,title:text(a.media_title),artist:text(a.media_artist),art,
+      searchable:Boolean(Number(a.supported_features)&4194304), // MediaPlayerEntityFeature.SEARCH_MEDIA
       flags:Number(a.supported_features)||0,duration:Number(a.media_duration)||0,
       position:Number.isFinite(a.media_position)?Math.max(0,a.media_position):null,
       updated:Date.parse(a.media_position_updated_at)||0};
