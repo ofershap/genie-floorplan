@@ -194,6 +194,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     const topInset=nearTop?topHeight+22:0,bottomInset=nearBottom?bottomHeight+22:0;
     const w=Math.min(rect.width,Math.max(0,rect.height-topInset-bottomInset)*ratio), shift=(topInset-bottomInset)/2;
     plane.style.width=`${w}px`;plane.style.height=`${w/ratio}px`;plane.style.transform=shift?`translateY(${shift}px)`:'';
+    playerBox.classList.toggle("np-narrow",w<840);
     const rail=$('gc-floors');if(rail.hidden)return;const railX=(rect.width-w)/2+Math.min(8,w/45);rail.style.left=`${railX}px`;rail.classList.remove('gc-compact-rail');const railWidth=rail.offsetWidth, railHeight=rail.offsetHeight;
     const offsetX=(rect.width-w)/2, offsetY=(rect.height-w/ratio)/2+shift;
     const minY=topHeight+6, bottomPad=bottomHeight+6;

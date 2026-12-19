@@ -139,3 +139,9 @@
 #gc-player.duet .np-actions{gap:0}
 #gc-player.duet .np-actions button{width:31px;height:36px}
 #gc-player.duet .np-actions button:nth-child(2){height:31px}
+#gc-player.np-narrow:not(.mini){--nw:min(96%,clamp(215px,29%,248px));--nh:47px}
+#gc-player.np-narrow:not(.mini) .np-row{padding-block:4px}
+#gc-player.np-narrow:not(.mini) .np-art{width:38px;height:38px}
+#gc-player.np-narrow:not(.mini) .np-artist{font-size:10px}
+#gc-player.np-narrow:not(.mini) .np-track{font-size:12px}
+#gc-player.np-narrow.duet .np-art{display:none}
