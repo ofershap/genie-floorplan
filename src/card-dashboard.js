@@ -334,15 +334,17 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
       const x=looseCover?loose()[panel.index]:s&&state.shutters?.[s.id];
       heading=looseCover?(x?.name||c.shade):s?itemName(s,'name'):c.shade;
       const ready=state.online&&x?.ready, reported=ready?x.position:null;
+      const pending=targets.get(x?.key);
+      const shown=pending?.value??reported;
       const adjustable=reported!==null&&Boolean(x.features&4);
       const buttons=ready?[['open',1,'coverUp'],['stop',8,'coverStop'],['close',2,'coverDown']].filter(([,flag])=>x.features&flag):[];
       const status=ready?c.states[x.state]||c.unknown:c.absent;
-      const position=reported===null?'':`<div class="gc-cover-position" id="gc-cover-position" style="--gc-closed:${100-reported}%" data-adjustable="${adjustable}">
-        <div class="gc-cover-readout"><span id="gc-position-label">${c.position}</span><output id="gc-range-value" ${adjustable?'for="gc-cover-range"':''}><bdi>${reported}%</bdi></output>${adjustable?`<small id="gc-position-help">${c.adjustPosition}</small>`:''}</div>
+      const position=reported===null?'':`<div class="gc-cover-position" id="gc-cover-position" style="--gc-closed:${100-shown}%" data-adjustable="${adjustable}">
+        <div class="gc-cover-readout"><span id="gc-position-label">${c.position}</span><output id="gc-range-value" ${adjustable?'for="gc-cover-range"':''}><bdi>${shown}%</bdi></output>${adjustable?`<small id="gc-position-help">${c.adjustPosition}</small>`:''}</div>
         <div class="gc-cover-window"><div class="gc-cover-glass" aria-hidden="true"><div class="gc-cover-curtain"></div>${adjustable?'<div class="gc-cover-handle"></div>':''}</div>
-        ${adjustable?`<input id="gc-cover-range" aria-labelledby="gc-position-label" aria-describedby="gc-position-help" aria-valuetext="${reported}%" type="range" min="0" max="100" value="${reported}" data-reported="${reported}">`:''}</div>
+        ${adjustable?`<input id="gc-cover-range" aria-labelledby="gc-position-label" aria-describedby="gc-position-help" aria-valuetext="${shown}%" type="range" min="0" max="100" value="${shown}" data-reported="${shown}">`:''}</div>
       </div>`;
-      html=`<p class="gc-entity-state gc-cover-state">${esc(status)}</p>${looseCover?`<p class="gc-hint">${c.unplaced}</p>`:''}${position}${ready&&reported===null&&(x.features&4)?`<p class="gc-hint">${c.positionUnknown}</p>`:''}${buttons.length?`<div class="gc-cover-actions" role="group" aria-label="${c.shade}">${buttons.map(([a,,glyph])=>button(c[a],`id="gc-${a}" data-cover-action="${a}" aria-label="${c[a]}" title="${c[a]}"`,icon(glyph))).join('')}</div>`:''}`;
+      html=`<p class="gc-entity-state gc-cover-state">${pending?esc(language==='he'?`יעד ${shown}% · דיווח אחרון ${reported}%`:`Target ${shown}% · Last reported ${reported}%`):esc(status)}</p>${looseCover?`<p class="gc-hint">${c.unplaced}</p>`:''}${position}${ready&&reported===null&&(x.features&4)?`<p class="gc-hint">${c.positionUnknown}</p>`:''}${buttons.length?`<div class="gc-cover-actions" role="group" aria-label="${c.shade}">${buttons.map(([a,,glyph])=>button(c[a],`id="gc-${a}" data-cover-action="${a}" aria-label="${c[a]}" title="${c[a]}"`,icon(glyph))).join('')}</div>`:''}`;
     } else {
       const r=current().rooms[panel.index], s=state.rooms?.[r?.id], domain=panel.kind==='climate'?'climate':panel.kind==='media'?'media_player':'';
       heading=r?itemName(r,'name'):c.rooms;
@@ -418,7 +420,35 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   }
   function selectFloor(i){if(i===floor){if(dialog.open)dialog.close();return;}floor=i;if(dialog.open)dialog.close();render();$('gc-floors').querySelector($('gc-floors').classList.contains('gc-compact-rail')?'.gc-rail-menu':`[data-floor="${i}"]`)?.focus({preventScroll:true});}
   function action(fn){const start=performance.now();Promise.resolve().then(fn).then(()=>{if(!controls.signal.aborted)diagnostics.action(performance.now()-start,false);}).catch(()=>{if(controls.signal.aborted)return;diagnostics.action(performance.now()-start,true);const status=$('gc-status');if(!status)return;status.textContent=c.failed;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{status.textContent=''},3500)});}
-  function coverAction(a,v){if(!panel||!state.online)return;const target=panel.kind==='loose'?loose()[panel.index]:placed()[panel.index];if(!target)return;const id=panel.kind==='loose'?target.key:state.shutters?.[target.id]?.key;action(()=>adapter.cover(id,a,v));}
+  const targets=new Map();
+  function clearTarget(id){
+    clearTimeout(targets.get(id)?.timeout);
+    targets.delete(id);
+  }
+  function refreshTarget(){
+    if(drawing)changesPending=true;
+    else if(dialog.open&&['cover','loose'].includes(panel?.kind))renderPanel();
+  }
+  function coverAction(a,v){
+    if(!panel||!state.online)return;
+    const target=panel.kind==='loose'?loose()[panel.index]:placed()[panel.index];
+    if(!target)return;
+    const id=panel.kind==='loose'?target.key:state.shutters?.[target.id]?.key;
+    if(!id)return;
+    clearTarget(id);
+    const pending={value:v};
+    function rollback(){
+      if(targets.get(id)!==pending)return;
+      clearTarget(id);
+      refreshTarget();
+    }
+    if(a==='position'){
+      pending.timeout=setTimeout(rollback,60000);
+      targets.set(id,pending);
+    }
+    refreshTarget();
+    action(async()=>{try{await adapter.cover(id,a,v);}catch(error){rollback();throw error;}});
+  }
   const lightPressTarget=e=>e.composedPath().find(n=>n?.matches?.('button[data-tap-light]'));
   function lightGesture(b,held){
     if(b.dataset.placement!==undefined){const p=current().placements[+b.dataset.placement],s=state.placements?.[p?.id];if(state.online&&s?.available&&(!held||s.advanced))action(()=>adapter.placement(p,held?'advanced':'toggle'));return;}
@@ -469,7 +499,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   function paintCover(range){const value=range.value+'%';$('gc-cover-position')?.style.setProperty('--gc-closed',`${100-Number(range.value)}%`);$('gc-range-value').textContent=value;range.setAttribute('aria-valuetext',value);}
   on(root,'input',e=>{if(e.target.id==='gc-cover-range')paintCover(e.target);if(e.target.id==='gc-light-range')$('gc-range-value').textContent=e.target.value+'%'});
   on(root,'pointerdown',e=>{if(['gc-cover-range','gc-light-range'].includes(e.target.id))drawing=true;});
-  function requestPosition(range,value){if(value!==Number(range.dataset.reported))coverAction('position',value);range.value=range.dataset.reported;paintCover(range);}
+  function requestPosition(range,value){if(value!==Number(range.dataset.reported))coverAction('position',value);}
   // Range keyboard behavior varies with writing-mode and direction across engines.
   on(root,'keydown',e=>{const range=e.target;if(range.id!=='gc-cover-range'||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;const current=Number(range.value), value={ArrowUp:current+1,ArrowRight:current+1,ArrowDown:current-1,ArrowLeft:current-1,PageUp:current+10,PageDown:current-10,Home:0,End:100}[e.key];if(value===undefined)return;e.preventDefault();requestPosition(range,Math.max(0,Math.min(100,value)));});
   const release=()=>{if(drawing){drawing=false;if(changesPending){changesPending=false;requestAnimationFrame(render);}}};
@@ -480,5 +510,13 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   on(dialog,'close',()=>{if(dialog.open)return;clearTimeout(panel?.timer);panel=null;const source=opener;opener=null;(source?.isConnected?source:source?.dataset.open&&$('gc-targets').querySelector(`[data-open="${source.dataset.open}"][data-key="${source.dataset.key}"]`)||(source?.dataset.open==='shortcuts'?$('gc-bottom').querySelector('.gc-more-actions'):null)||$('gc-more'))?.focus({preventScroll:true});});
   display=mountGenieDisplay(root,{shell,dialog,language,scope:displayScope,on,fit,icon,openSettings:b=>open({kind:'display'},b),activity:()=>drawing||Boolean(pressedLight)});
   render();
-  return {closeFullscreen:()=>display.closeFullscreen(),update(next){diagnostics.connection(next.online);const key=JSON.stringify([next.rooms,next.unplaced,next.shutters,next.placements,next.scenes,next.online]);if(key===snapshotKey&&!next.force)return;snapshotKey=key;state=next;if(drawing||pressedLight)changesPending=true;else render();},dispose(){clearTimeout(panel?.timer);diagnostics.dispose();clearInterval(timer);clearTimeout(noticeTimer);observer.disconnect();controls.abort();display.dispose();}};
+  return {closeFullscreen:()=>display.closeFullscreen(),update(next){diagnostics.connection(next.online);const key=JSON.stringify([next.rooms,next.unplaced,next.shutters,next.placements,next.scenes,next.online]);if(key===snapshotKey&&!next.force)return;snapshotKey=key;state=next;
+    if(targets.size){
+      const covers=[...Object.values(next.shutters||{}),...Object.values(next.unplaced||{}).flat()];
+      for(const [id,pending] of targets){
+        const x=covers.find(entry=>entry?.key===id);
+        if(!next.online||!x?.ready||x.position==null||!(x.features&4)||x.position===pending.value)clearTarget(id);
+      }
+    }
+    if(drawing||pressedLight)changesPending=true;else render();},dispose(){for(const id of targets.keys())clearTarget(id);clearTimeout(panel?.timer);diagnostics.dispose();clearInterval(timer);clearTimeout(noticeTimer);observer.disconnect();controls.abort();display.dispose();}};
 }
