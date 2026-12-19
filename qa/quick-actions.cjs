@@ -37,9 +37,19 @@ const frame=(p,label)=>p.screenshot({path:path.join(shots,`${browserName}-${labe
   const shade=q('[data-count=shade]');A.match(await shade.textContent(),/2פתוחים/);A.match(await shade.getAttribute('aria-label'),/לפחות חלקית/);A.equal(await q('[data-count=light] svg').evaluate(e=>getComputedStyle(e).color),'rgb(255, 211, 78)');
   A.equal(await q('[data-scene="1"] bdi').textContent(),'מצב קריאה');A.match(await q('[data-scene="1"] svg path').getAttribute('d'),/M8 14a6/);
   await frame(p,`${width}x${height}-bar`);
-  await q('[data-scene="0"]').click();await q('[data-scene="1"]').click();
+  await q('[data-scene="1"]').click();
+  A.equal(await q('#gc-dialog-label').innerText(),'האם להפעיל תרחיש ״מצב קריאה״?');
+  await frame(p,`confirm-${width}`);
+  await q('#gc-cancel-shortcut').click();
+  await q('[data-scene="0"]').click();await p.keyboard.press('Escape');
+  A.deepEqual(await p.evaluate(()=>fx.calls),[]);
+  for(const index of [0,1]){
+    await q(`[data-scene="${index}"]`).click();
+    A.equal(await p.evaluate(()=>fx.calls.length),index);
+    await q('#gc-run-shortcut').click();
+  }
   A.deepEqual(await p.evaluate(()=>fx.calls),[['scene','turn_on',{entity_id:'scene.evening'}],['script-ws','genie_floorplan/run_script',{type:'genie_floorplan/run_script',home_id:'fixture',floor_id:'main',entity_id:'script.reading'}]]);
-  if(width<=820){await q('.gc-more-actions').click();A.equal(await q('.gc-shortcut-list button').count(),8);A(await q('.gc-shortcut-list button').last().isDisabled());if(width===390)await frame(p,'390x650-all-actions');await q('.gc-shortcut-list [data-scene="6"]').click();A.equal(await p.evaluate(()=>fx.calls.at(-1)[2].entity_id),'script.example_6');}
+  if(width<=820){await q('.gc-more-actions').click();A.equal(await q('.gc-shortcut-list button').count(),8);A(await q('.gc-shortcut-list button').last().isDisabled());if(width===390)await frame(p,'390x650-all-actions');await q('.gc-shortcut-list [data-scene="6"]').click();A.equal(await p.evaluate(()=>fx.calls.length),2);await q('#gc-run-shortcut').click();A.equal(await p.evaluate(()=>fx.calls.at(-1)[2].entity_id),'script.example_6');}
   await p.evaluate(()=>{for(const [id,v] of Object.entries(fx.states))if(id.startsWith('light.'))v.state='off';fx.c.hass={...fx.h};});A.equal(await q('[data-count=light][data-lit]').count(),0);
   await p.evaluate(()=>{fx.c.hass={...fx.h,connected:false};});A.match(await shade.textContent(),/–פתוחים/);A(await q('#gc-bottom [data-scene="1"]').isDisabled());
   await p.evaluate(()=>{fx.c.hass={...fx.h};});

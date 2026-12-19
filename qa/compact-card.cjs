@@ -92,7 +92,7 @@ states['scene.demo_morning']=state('unknown','בוקר טוב');states['scene.de
   if(width<=720){await $('#gc-more').click();await $('#gc-dialog [data-category=climate]').click();}else await $('#gc-categories [data-category=climate]').click();
   assert.equal(await $('[data-open=cover]').count(),0);assert.equal(await $('[data-open=climate]').count(),1);assert.equal(await $('#gc-lights').innerHTML(),before);
   await $('[data-open=climate]').click();await $('[data-device]').click();assert.deepEqual(await p.evaluate(()=>fixtureQA.events),['climate.demo_air']);
-  await $('[data-scene]').first().click();assert.deepEqual(await p.evaluate(()=>fixtureQA.calls.at(-1)),['scene','turn_on',{entity_id:'scene.demo_morning'}]);
+  await $('[data-scene]').first().click();await $('#gc-run-shortcut').click();assert.deepEqual(await p.evaluate(()=>fixtureQA.calls.at(-1)),['scene','turn_on',{entity_id:'scene.demo_morning'}]);
   if(await $('.gc-rail-menu').isVisible()){await $('.gc-rail-menu').click();await $('#gc-dialog [data-floor="1"]').click();}else await $('[data-floor="1"]').click();await $('#art').evaluate(img=>img.decode());assert.equal(await $('[data-category=climate]:visible').count(),0);assert(await $('#gc-bottom').isHidden());
   await p.evaluate(()=>{fixtureQA.h.connected=false;fixtureQA.update()});assert(await card.getByText('לא מחובר',{exact:true}).count());
   await p.evaluate(()=>{fixtureQA.h.connected=true;fixtureQA.h.user={id:'rebound'};fixtureQA.h.callWS=async()=>{throw {code:'unauthorized'}};fixtureQA.update()});await card.getByText('אין לך הרשאה לצפות במפה הזאת.').waitFor();assert.equal(await $('#art').count(),0);

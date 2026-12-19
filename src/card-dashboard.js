@@ -309,7 +309,11 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   function shortcutButton(s,i){
     const key=genieShortcutIcon(s);
     const group=['sun','moon'].includes(key)?'day':['shadeOpen','shadeClosed'].includes(key)?'shade':'other';
-    return button(s.name,`data-icon="${key}" data-group="${group}" data-scene="${i}" aria-label="${esc(s.name)}" title="${esc(s.name)}" ${s.available&&state.online?'':'disabled'}`,icon(key)+`<bdi>${esc(s.name)}</bdi>`);
+    return button(s.name,`data-icon="${key}" data-group="${group}" data-scene="${i}" aria-haspopup="dialog" aria-label="${esc(s.name)}" title="${esc(s.name)}" ${s.available&&state.online?'':'disabled'}`,icon(key)+`<bdi>${esc(s.name)}</bdi>`);
+  }
+  function validShortcut(p){
+    const item=state.scenes?.[current().id]?.[p.index];
+    return state.online&&current().id===p.floorId&&item?.available&&item.key===p.key&&item.name===p.name;
   }
   function renderPanel(){
     if(!panel)return;
@@ -324,6 +328,14 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     }else if(panel.kind==='display'){heading=display.copy.title;html=display.settings();}
     else if(panel.kind==='floors'){
       heading=c.floor;html=`<div class="gc-rows">${floors.map((f,i)=>button(itemName(f,'label'),`data-floor="${i}" aria-current="${i===floor?'true':'false'}"`)).join('')}</div>`;
+    }else if(panel.kind==='confirmShortcut'){
+      const he=language==='he';
+      heading=he?`האם להפעיל תרחיש ״${panel.name}״?`:`Run “${panel.name}”?`;
+      const valid=validShortcut(panel);
+      html=(valid?'':`<p>${esc(c.absent)}</p>`)+`<div class="gc-rows">
+        ${button(he?'ביטול':'Cancel','id="gc-cancel-shortcut" data-dismiss')}
+        ${button(he?'הפעל':'Run',`id="gc-run-shortcut" data-run-shortcut ${valid?'':'disabled'}`)}
+      </div>`;
     }else if(panel.kind==='shortcuts'){
       heading=qc.title;html=`<div class="gc-rows gc-shortcut-list">${(state.scenes?.[current().id]||[]).map(shortcutButton).join('')}</div>`;
     }else if(panel.kind==='menu'){
@@ -493,7 +505,15 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     else if(d.light||d.color!==undefined){const r=current().rooms[panel?.index];if(r)action(()=>adapter.light(r,d.light||'color',+d.color));}
     else if(d.device!==undefined){const r=current().rooms[panel?.index];if(r){dialog.close();adapter.device(r,+d.device);}}
     else if(d.placement!==undefined){const p=current().placements[+d.placement];if(p)action(()=>adapter.placement(p));}
-    else if(d.scene!==undefined&&!b.disabled){const f=current();if(panel?.kind==='shortcuts')dialog.close();action(()=>adapter.scene(f,+d.scene));}
+    else if(d.scene!==undefined&&!b.disabled){
+      const index=Number(d.scene),floorId=current().id,item=state.scenes?.[floorId]?.[index];
+      if(item?.available&&state.online)open({kind:'confirmShortcut',index,floorId,key:item.key,name:item.name},b);
+    }
+    else if(d.runShortcut!==undefined&&dialog.open&&panel?.kind==='confirmShortcut'&&validShortcut(panel)){
+      const confirmed=panel,f=current();
+      dialog.close();
+      action(()=>validShortcut(confirmed)&&adapter.scene(f,confirmed.index));
+    }
   });
   on($('gc-floors'),'keydown',e=>{const target={ArrowUp:(floor+floors.length-1)%floors.length,ArrowDown:(floor+1)%floors.length,Home:0,End:floors.length-1}[e.key];if(target!==undefined){e.preventDefault();selectFloor(target);}});
   function paintCover(range){const value=range.value+'%';$('gc-cover-position')?.style.setProperty('--gc-closed',`${100-Number(range.value)}%`);$('gc-range-value').textContent=value;range.setAttribute('aria-valuetext',value);}
