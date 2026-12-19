@@ -9,7 +9,7 @@ fixture.scene.floors[0].shutters=[{id:'demo-window',name:'תריס מערבי',n
 scenes.main.push({entity:'script.demo_reading',name:'Reading lights',icon:'light'});
 states['script.demo_reading']={state:'off',attributes:{friendly_name:'Reading lights'}};
 states[shutters['demo-window']]={state:'open',attributes:{current_position:72,supported_features:15,friendly_name:'West shade'}};
-let language='he';
+let language=navigator.language.startsWith('he')?'he':'en';
 const mock={states,user:{id:'offline-demo'},connection:{},connected:true,language,
  callWS:async m=>m.type==='genie_floorplan/run_script'?mock.callService('script','turn_on',{entity_id:m.entity_id}):({...fixture,bindings:{lights,shutters,placements,scenes}}),
  callService:async(domain,service,data)=>{
@@ -21,9 +21,11 @@ const mock={states,user:{id:'offline-demo'},connection:{},connected:true,languag
   demo.hass={...mock};
  }};
 function start(){
+  document.title=language==='he'?'Genie FloorWish | הדגמת מפת בית בתלת ממד עבור Home Assistant':'Genie FloorWish | Interactive 3D Floor Plan for Home Assistant';
   document.documentElement.lang=language;document.documentElement.dir=language==='he'?'rtl':'ltr';
   document.querySelector('#demo-notice').textContent=language==='he'?'בית דמיוני · אין חיבור למכשירים':'Fictional home · no live devices';langButton.textContent=language==='he'?'English':'עברית';
   for(const state of Object.values(states))if(state.state==='scening')state.attributes.friendly_name=language==='he'?'ערב':'Evening';
+  scenes.main.find(s=>s.entity==='script.demo_reading').name=language==='he'?'קריאה':'Reading';
   mock.language=language;demo.setConfig({home:'wall-tablet-demo',language,home_name:language==='he'?'בית לדוגמה':'Demo home'});demo.hass={...mock};
 }
 langButton.addEventListener('click',()=>{language=language==='he'?'en':'he';start();});start();

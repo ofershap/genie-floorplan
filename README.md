@@ -1,15 +1,17 @@
-# Genie Floorplan
+# Genie FloorWish
 
 [עברית](README.he.md) · [Live demo](https://ofershap.github.io/genie-floorplan/) · [Set up in Home Assistant](docs/ha-local.md) · [HACS notes](docs/hacs-install.md) · [Wall tablet setup](docs/wall-tablet.md)
 
-**Turn your Home Assistant into an interactive 3D-style home dashboard with an AI agent.** Start with a floor plan and room photos. The agent helps build the map, and Genie runs it locally. Unlit rooms dim against the original artwork, placed shutters move with Home Assistant, and floors share one dashboard. The editor and reader work in English and Hebrew.
+**An interactive 3D floor plan dashboard for Home Assistant.** Tap a light and watch the room brighten. Drag a shutter to 38% and see the target while it moves. Switch floors without leaving the map. Try it on a phone or wall tablet in English or Hebrew.
+
+Start with a floor plan and room photos. An AI agent can help create the artwork. Place controls in the visual editor and run the dashboard locally in Home Assistant.
 
 [![Build your home with AI](https://img.shields.io/badge/Build%20your%20home%20with%20AI-Setup%20guide-137C73?style=for-the-badge)](AI-SETUP.md)
 
 [![HACS custom repository](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://www.hacs.xyz/docs/faq/custom_repositories/) [![Home Assistant 2026.12.2+](https://img.shields.io/badge/Home%20Assistant-2026.12.2%2B-41BDF5)](https://www.home-assistant.io/) [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![HACS validation](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml) [![Hassfest validation](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml)
 
-![Genie Floorplan showing a furnished fictional entry floor with room-shaped lighting](docs/screens/release-hero.png)
+[![Genie FloorWish demo with room lighting and shutter controls on a Home Assistant floor plan](docs/screens/release-hero.png)](https://ofershap.github.io/genie-floorplan/)
 
 ## Quick start
 
@@ -66,6 +68,10 @@ Follow [the local setup guide](docs/ha-local.md). Start with the fictional packa
 - [Roadmap](docs/roadmap.md), [contributing](CONTRIBUTING.md), and [release checklist](docs/release-checklist.md)
 
 Created by [Ofer Shapira](https://github.com/ofershap), inspired by his own smart home experience with [Ginnie](https://ginnie.co.il/?utm_source=genie-floorplan), and built for the [Home Assistant](https://www.home-assistant.io/) community. Independent project; not officially affiliated with or endorsed by Ginnie or Home Assistant. [Ofer's website](https://ofershapira.com/) · [HACS](https://www.hacs.xyz/)
+
+Built your own? Share the demo with a fellow Home Assistant user or [suggest an improvement](https://github.com/ofershap/genie-floorplan/issues) using a fictional floor plan. Keep real layouts and device details private.
+
+[![Made by ofershap](https://gitshow.dev/api/card/ofershap)](https://gitshow.dev/ofershap)
 
 ## License
 

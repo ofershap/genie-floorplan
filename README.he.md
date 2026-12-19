@@ -1,10 +1,12 @@
 <div dir="rtl" lang="he">
 
-# בית חכם בתלת מימד
+# Genie FloorWish
 
 [English](README.md) · [הדגמה חיה](https://ofershap.github.io/genie-floorplan/) · [התקנה ב־Home Assistant](docs/ha-local.md) · [הערות HACS](docs/hacs-install.md) · [הגדרת טאבלט קיר](docs/wall-tablet.md)
 
-**הפכו את Home Assistant לדשבורד בית אינטראקטיבי בסגנון תלת־ממד בעזרת סוכן AI.** התחילו מתוכנית קומה ותמונות חדרים. הסוכן יעזור לבנות את המפה, והתצוגה תפעל מקומית. החדרים נדלקים על המפה, התריסים נפתחים ונסגרים לפי מצבם ב־Home Assistant, וכל הקומות מופיעות בדשבורד אחד. העורך והתצוגה עובדים בעברית ובאנגלית.
+**דשבורד אינטראקטיבי עם מפת בית בתלת ממד עבור Home Assistant.** לחצו על מנורה וראו את החדר מתבהר. גררו תריס ל־38% וראו את היעד בזמן שהוא בתנועה. עברו בין הקומות באותו מסך, בטלפון או בטאבלט קיר.
+
+מתחילים מתוכנית קומה ומתמונות של החדרים. אפשר להיעזר בסוכן AI ליצירת ההדמיה. את הכפתורים ממקמים בעורך החזותי. הדשבורד פועל מקומית ותומך בעברית ובאנגלית.
 
 [![Build your home with AI](https://img.shields.io/badge/Build%20your%20home%20with%20AI-Setup%20guide-137C73?style=for-the-badge)](AI-SETUP.md)
 
@@ -72,6 +74,8 @@ https://github.com/user-attachments/assets/2d4558e5-93b9-4ffe-8424-ebb949a220ff
 - [מפת דרכים](docs/roadmap.md), [תרומה לפרויקט](CONTRIBUTING.md) ו[תנאים לפרסום](docs/release-checklist.md)
 
 עופר שפירא יצר את הפרויקט בהשראת השימוש שלו בבית החכם של [ג׳יני](https://ginnie.co.il/?utm_source=genie-floorplan), עבור קהילת [Home Assistant](https://www.home-assistant.io/). זהו פרויקט עצמאי, ללא שיוך רשמי או חסות של ג׳יני או Home Assistant. [האתר של עופר](https://ofershapira.com/) · [HACS](https://www.hacs.xyz/)
+
+[![Made by ofershap](https://gitshow.dev/api/card/ofershap)](https://gitshow.dev/ofershap)
 
 ## רישיון
 
