@@ -116,9 +116,22 @@ class GenieFloorplan extends HTMLElement {
     const id=this._id('placements',p.id), v=this._entity(id), d=entityDomain(id);if(!this._canAct())return;
     if(d==='scene'&&sceneReady(v))return this._hass.callService(d,'turn_on',{entity_id:id});
     if(!live(v))return;
+    if(d==='media_player'&&action){
+      const cmd={previous:'media_previous_track',next:'media_next_track',play:'media_play',pause:'media_pause'}[action];
+      if(typeof cmd==='string')return this._hass.callService(d,cmd,{entity_id:id});
+    }
     if(action==='advanced'){this._more(id);return;}
     if(['light','switch','fan'].includes(d)&&['on','off'].includes(v.state))return this._hass.callService(d,'toggle',{entity_id:id});
     this._more(id);
+  }
+  _nowPlaying(v){
+    const a=v?.attributes||{},text=x=>typeof x==='string'?x.slice(0,180):'';
+    const url=a.entity_picture;
+    const art=typeof url==='string'&&/^\/api\/(media_player_proxy|image_proxy|image|media_source_proxy)\//.test(url)?url:'';
+    return {status:v?.state,title:text(a.media_title),artist:text(a.media_artist),art,
+      flags:Number(a.supported_features)||0,duration:Number(a.media_duration)||0,
+      position:Number.isFinite(a.media_position)?Math.max(0,a.media_position):null,
+      updated:Date.parse(a.media_position_updated_at)||0};
   }
   _sync(force=false){
     if(!this._dashboard)return;
@@ -136,7 +149,7 @@ class GenieFloorplan extends HTMLElement {
       }
       unplaced[f.id]=[...coverIDs].filter(id=>id&&!positioned.has(id)).map(id=>this._coverState(id));
       for(const s of f.shutters){const id=this._shutterID(s);if(id)shutters[s.id]=this._coverState(id);}
-      for(const p of f.placements){const id=this._id('placements',p.id), d=entityDomain(id);if(!GENIE_PLACE_DOMAINS.includes(d))continue;const v=this._entity(id);placements[p.id]={...this._format(id,v),key:id,kind:genieKind(p.kind,d),advanced:d==='light'&&v?.attributes?.supported_color_modes?.some?.(m=>HA_DIM.includes(m)||HA_RGB.includes(m))===true,available:d==='scene'?sceneReady(v):live(v),on:v?.state==='on'};}
+      for(const p of f.placements){const id=this._id('placements',p.id), d=entityDomain(id);if(!GENIE_PLACE_DOMAINS.includes(d))continue;const v=this._entity(id);placements[p.id]={...this._format(id,v),...(f.nowPlaying&&d==='media_player'?{music:this._nowPlaying(v)}:{}),key:id,kind:genieKind(p.kind,d),advanced:d==='light'&&v?.attributes?.supported_color_modes?.some?.(m=>HA_DIM.includes(m)||HA_RGB.includes(m))===true,available:d==='scene'?sceneReady(v):live(v),on:v?.state==='on'};}
       scenes[f.id]=this._scenes(f).map(({id,name,icon})=>{const v=this._entity(id), formatted=this._format(id,v);return {...formatted,name:name||formatted.name,icon,available:quickReady(id,v)}});
     }
     this._dashboard.update({rooms,unplaced,shutters,placements,scenes,online:Boolean(this._hass&&this._hass.connected!==false),force});

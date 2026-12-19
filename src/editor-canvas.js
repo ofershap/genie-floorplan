@@ -305,7 +305,7 @@ const visualEditorMethods={
    }else delete control.dataset.simLight;
   }
   if(this.veEndpoints.length){const [x,y]=this.veEndpoints[0];shapes.append(editSVG('circle',{cx:x,cy:y,r:.8,fill:'var(--ve-accent)',stroke:'#fff','vector-effect':'non-scaling-stroke'}));}
-  if(['place','ends','relocate'].includes(this.veMode)&&this.veCursorVisible){const [x,y]=this.veCursor;shapes.append(editSVG('circle',{cx:x,cy:y,r:1.1,fill:'none',stroke:'#fff','stroke-width':2,'vector-effect':'non-scaling-stroke'}));}
+  if(['place','ends','relocate','music'].includes(this.veMode)&&this.veCursorVisible){const [x,y]=this.veCursor;shapes.append(editSVG('circle',{cx:x,cy:y,r:1.1,fill:'none',stroke:'#fff','stroke-width':2,'vector-effect':'non-scaling-stroke'}));}
   for(const n of maskNodes.values())n.remove();genieShadows(paint);
   for(const n of existing.values())n.remove();this.vePaintSwitchNames(o,rows);
   const empty=root.getElementById('ve-filter-empty');if(empty)empty.hidden=!(this.veUnassigned&&!modes&&rows.length===0);this.veUpdateLive();
@@ -350,7 +350,16 @@ const visualEditorMethods={
   stack.append(editDOM('p',{className:'ve-meta'},c.shortKeys));
   stack.append(this.veTool('ve-remove',checks.remove,'trash',()=>this.veRemove(row)));
  },
+ veSetPlayer(point){
+  if(!this.floor||this.veLive||this.saving)return;
+  if(point)this.floor.nowPlaying=point.map(vePct);else delete this.floor.nowPlaying;
+  this.veMode='';this.veDialog='';this.veCursorVisible=false;this.change();this.draw();
+ },
  veCanvas(view,plane,img){
+  if(this.floor.nowPlaying){
+   const preview=editDOM('div',{className:'ve-music-preview'},this.lang==='he'?'♫  מתנגן עכשיו':'♫  Now playing');
+   vePoint(this.floor.nowPlaying,preview);plane.append(preview);
+  }
   const c=VE_COPY[this.lang], root=this.shadowRoot;
   const overlay=editDOM('div',{className:'ve-overlay'}), paint=editDOM('div',{className:'ve-paint'});paint.setAttribute('aria-hidden','true');
   const links=editSVG('svg',{class:'ve-links',viewBox:'0 0 100 100',preserveAspectRatio:'none','aria-hidden':'true'});overlay.append(links);const names=editDOM('div',{className:'ve-switch-names','aria-hidden':'true'});plane.append(paint,overlay,names);
@@ -369,7 +378,7 @@ const visualEditorMethods={
     const p=a.map((x,i)=>vePct(x+delta[i]*(e.shiftKey?10:1)*100/size[i]));this.veSet(row,k,p);this.change();this.vePaint();this.veInspector();
    }else if(e.key==='Escape'&&this.veMode){e.preventDefault();this.veMode='';this.veEndpoints=[];this.draw();}
    else if(delta&&this.veMode==='pan'){e.preventDefault();this.veOffset=this.veOffset.map((x,i)=>x-delta[i]*24);fit();}
-   else if(delta&&['place','ends','relocate'].includes(this.veMode)){e.preventDefault();const size=this.veImageSize()??[100,100];this.veCursor=this.veCursor.map((x,i)=>vePct(x+delta[i]*100*(e.shiftKey?25:5)/size[i]));this.veCursorVisible=true;this.vePaint();}
+   else if(delta&&['place','ends','relocate','music'].includes(this.veMode)){e.preventDefault();const size=this.veImageSize()??[100,100];this.veCursor=this.veCursor.map((x,i)=>vePct(x+delta[i]*100*(e.shiftKey?25:5)/size[i]));this.veCursorVisible=true;this.vePaint();}
   };
   view.addEventListener('keydown',keydown);
   let press=null;
@@ -382,6 +391,7 @@ const visualEditorMethods={
     e.preventDefault();e.stopPropagation();this.veGesture={id:e.pointerId,kind:'pan',start:[e.clientX,e.clientY],offset:[...this.veOffset]};view.setPointerCapture(e.pointerId);view.focus({preventScroll:true});return;
    }
    const bounds=plane.getBoundingClientRect(), inImage=e.clientX>=bounds.left&&e.clientX<=bounds.right&&e.clientY>=bounds.top&&e.clientY<=bounds.bottom;
+   if(mode==='music'&&inImage){e.preventDefault();e.stopPropagation();this.veSetPlayer(point);return;}
    if(['place','ends','relocate'].includes(mode)&&inImage){e.preventDefault();e.stopPropagation();if(mode==='place')this.vePlace(this.veChosen,point);else if(this.veSelected()){if(mode==='ends')this.veMarkEnds(this.veSelected(),point);else this.veRelocate(this.veSelected(),point);}return;}
    if(mode||!n||this.mode!=='marker')return;
    const row=this.veList().find(x=>x.key===n.dataset.row);if(!row)return;
@@ -436,7 +446,7 @@ const visualEditorMethods={
   if(this.veLive){const warn=editDOM('div',{className:'ve-live-warning',role:'status'}), icon=editDOM('span',{'aria-hidden':'true'});icon.innerHTML=veGlyph('warning');warn.append(icon,editDOM('strong',{},checks.warning),editDOM('span',{id:'ve-live-state'},checks.how));box.append(warn);}
   box.append(editDOM('p',{className:'ve-filter-empty',id:'ve-filter-empty',hidden:true,role:'status'},checks.empty));
   const main=editDOM('div',{className:'ve-main'}),work=editDOM('section',{className:'ve-work'}),panel=editDOM('aside',{className:'ve-inspector'});
-  const view=editDOM('div',{className:`ve-view${this.veMode==='pan'?' ve-pan':''}${['ends','place','relocate'].includes(this.veMode)||this.mode!=='marker'?' ve-draw':''}`,tabIndex:0});view.setAttribute('aria-label',t.canvas);work.append(view);
+  const view=editDOM('div',{className:`ve-view${this.veMode==='pan'?' ve-pan':''}${['ends','place','relocate','music'].includes(this.veMode)||this.mode!=='marker'?' ve-draw':''}`,tabIndex:0});view.setAttribute('aria-label',t.canvas);work.append(view);
   const options=editDOM('div',{className:'record-options'}),roomOptions=editDOM('div',{className:'record-options'});
   main.append(work,panel);box.append(main);
   if(art){
@@ -462,7 +472,7 @@ const visualEditorMethods={
    const actions=editDOM('div',{className:'ve-chooser-actions'});actions.append(place,this.veTool('add-room',t.addRoom,'room',addRoom));picker.append(this.field(c.search,filter),this.field(c.device,entity),actions);
    // The Add control also becomes a native desktop drag source after an entity is selected.
    choose.draggable=!!this.veChosen;choose.addEventListener('dragstart',e=>{if(!this.veChosen){e.preventDefault();return;}e.dataTransfer.setData('application/x-genie-entity',this.veChosen);e.dataTransfer.effectAllowed='copy';});
-   const panOrPlace=e=>{if(e.target!==view||e.key!=='Enter'||!['place','ends','relocate'].includes(this.veMode))return;e.preventDefault();const point=this.veCursor??[50,50];if(this.veMode==='place')this.vePlace(this.veChosen,point);else{const row=this.veSelected();if(row){if(this.veMode==='ends')this.veMarkEnds(row,point);else this.veRelocate(row,point);}}};view.addEventListener('keydown',panOrPlace);
+   const panOrPlace=e=>{if(e.target!==view||e.key!=='Enter'||!['place','ends','relocate','music'].includes(this.veMode))return;e.preventDefault();const point=this.veCursor??[50,50];if(this.veMode==='music')this.veSetPlayer(point);else if(this.veMode==='place')this.vePlace(this.veChosen,point);else{const row=this.veSelected();if(row){if(this.veMode==='ends')this.veMarkEnds(row,point);else this.veRelocate(row,point);}}};view.addEventListener('keydown',panOrPlace);
    if(r){
     roomOptions.append(this.choice(t.room,f.rooms.map(x=>x.name),this.roomIx,i=>{this.roomIx=i;this.mode='marker';this.veMode='';this.veSelection=`room:${f.rooms[i].id}`;this.veDialog='';this.draw();}));
     roomOptions.append(this.button('remove-room',t.removeRoom,()=>this.removeRoom(),{className:'danger'}),this.entities(t.lamp,'lights',r.id,['light','switch'],0),this.entities(t.device,'devices',r.id,['climate','media_player','vacuum','camera','lock','sensor','binary_sensor','cover'],12));
@@ -475,6 +485,22 @@ const visualEditorMethods={
   const settingsPane=this.veDialogFrame('settings',c.setting);
   const part=(id,title,content)=>{const item=editDOM('details',{id,className:'ve-settings-group',open:openSections.has(id)});item.append(editDOM('summary',{},title),content);settingsPane.append(item);};
   part('ve-floor-settings',c.floorSettings,options);part('ve-room-settings',c.roomSettings,roomOptions);
+  if(art&&f){
+   const he=this.lang==='he', widget=editDOM('div',{className:'record-options'});
+   const inputs=['X','Y'].map((axis,i)=>{
+    const input=editDOM('input',{type:'number',min:'0',max:'100',step:'any',required:true,value:String(f.nowPlaying?.[i]??50)});
+    widget.append(this.field(axis+' (%)',input));return input;
+   });
+   widget.prepend(editDOM('p',{},he?'הנגן מציג את הרמקולים שמסומנים בקומה זו. בחרו את מרכז הכרטיס.':'Uses the media markers on this floor. Choose the center of the player.'));
+   widget.append(this.button('ve-player-pick',he?'מיקום הנגן בלחיצה':'Place player on map',()=>{
+    this.mode='marker';this.veMode='music';this.veCursor=f.nowPlaying?.slice()??[50,50];this.veDialog='';this.veSheet=false;this.draw();this.notice(he?'לחצו במרכז המיקום הרצוי לנגן':'Tap the center of the player location');
+    this.shadowRoot.querySelector('.ve-view')?.focus({preventScroll:true});
+   }),this.button('ve-player-set',he?'החל מיקום נגן':'Apply player position',()=>{
+    if(inputs.every(input=>input.reportValidity()))this.veSetPlayer(inputs.map(i=>i.valueAsNumber));
+   }));
+   if(f.nowPlaying)widget.append(this.button('ve-player-remove',he?'הסר נגן מהקומה':'Remove floor player',()=>this.veSetPlayer(null)));
+   part('ve-player-settings',he?'נגן מוזיקה':'Now playing',widget);
+  }
   const packages=editDOM('div');packages.append(this.packagePanel(),this.viewerPanel(),this.button('preview',c.layoutPreview,()=>{this.veDialog='';this.showPreview();},{disabled:!f}));part('ve-package-settings',c.packageSettings,packages);
   const overlapPane=this.veDialogFrame('overlap',VE_FIX[this.lang].title);overlapPane.append(editDOM('div',{className:'ve-fix-content'}));
   box.append(picker,settingsPane,this.veDialogFrame('inventory',VE_INVENTORY[this.lang].title),overlapPane);

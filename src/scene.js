@@ -36,7 +36,8 @@ function parseScene(scene, assets) {
     if(f.sourceSize!==undefined&&(!Array.isArray(f.sourceSize)||f.sourceSize.length!==2||!f.sourceSize.every(n=>Number.isInteger(n)&&n>0&&n<=8192)||f.sourceSize[0]*f.sourceSize[1]>32_000_000))fail();
     const all=f.placements??[];if(!Array.isArray(all)||all.length>128)fail();
     const placements=all.map(p=>{if(!plain(p)||!key(p.id)||placementIds.has(p.id)||!label(p.name)||!pct(p.x)||!pct(p.y)||!pair(p.effect)||!GENIE_PLACE_KINDS.includes(p.kind)||!GENIE_PLACE_ICONS.includes(p.icon))fail();placementIds.add(p.id);return {id:p.id,name:p.name,x:p.x,y:p.y,effect:p.effect,kind:p.kind,icon:p.icon};});
-    return {shutters,placements,sourceSize:f.sourceSize,id:f.id,label:f.label,short:f.short,labelEn:f.labelEn,src:raster(f.image),rooms:f.rooms.map(r=>{
+    if(f.nowPlaying!==undefined&&!pair(f.nowPlaying))fail();
+    return {shutters,placements,...(f.nowPlaying?{nowPlaying:f.nowPlaying}:{}),sourceSize:f.sourceSize,id:f.id,label:f.label,short:f.short,labelEn:f.labelEn,src:raster(f.image),rooms:f.rooms.map(r=>{
       if(!plain(r)||!key(r.id)||roomIds.has(r.id)||!label(r.name)||!pct(r.x)||!pct(r.y))fail();
       roomIds.add(r.id);
       if(r.nameEn!==undefined&&!label(r.nameEn))fail();
