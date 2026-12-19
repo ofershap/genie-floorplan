@@ -97,3 +97,5 @@
 @media(max-height:680px){.visual-editor #ve-dialog-overlap{max-height:calc(100dvh - 18px)}.visual-editor .ve-fix-map{width:min(100%,calc(29dvh * var(--ve-fix-ratio,1.5)))}}
 
 .ve-quick-editor{margin-block:14px}.ve-quick-editor h4{margin:0 0 4px}.ve-quick-editor .intro{margin:4px 0 8px}.ve-quick-list{padding:0;list-style:none;display:grid;gap:7px;margin-block:8px 12px}.ve-quick-list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;border:1px solid var(--divider-color,#80808077);padding:8px;border-radius:9px}.ve-quick-list label,.ve-quick-list input,.ve-quick-list select{min-width:0;width:100%}.ve-quick-id{grid-column:1/-1;justify-self:start;font-size:12px;overflow-wrap:anywhere;direction:ltr}.ve-quick-order{grid-column:1/-1;display:flex;gap:4px}.ve-quick-order button{min-width:44px;min-height:44px;padding:0}
+
+.ve-music-preview{position:absolute;z-index:3;transform:translate(-50%,-50%);width:25%;aspect-ratio:2.55;pointer-events:none;display:grid;place-items:center;text-align:center;background:#182530ed;color:#9ce9dd;border:1px dashed currentColor;border-radius:12px;font:600 12px system-ui}

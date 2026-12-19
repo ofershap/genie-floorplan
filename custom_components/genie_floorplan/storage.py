@@ -160,7 +160,7 @@ def validate_home(home):
         raise ValueError('Invalid scene')
     expected=set(); floor_ids=set(); room_ids=set(); shutter_ids=set(); placement_ids=set()
     for floor in floors:
-        if (not isinstance(floor,dict) or set(floor)-{'id','label','short','labelEn','image','rooms','shutters','placements','sourceSize'}
+        if (not isinstance(floor,dict) or set(floor)-{'id','label','short','labelEn','image','rooms','shutters','placements','sourceSize','nowPlaying'}
             or not _key(floor.get('id')) or floor['id'] in floor_ids or not _key(floor.get('image'))
             or not all(_text(floor.get(key)) for key in ('label','short')) or 'labelEn' in floor and not _text(floor['labelEn'])
             or not isinstance(floor.get('rooms'),list) or not floor['rooms']):
@@ -168,6 +168,8 @@ def validate_home(home):
         floor_ids.add(floor['id']);expected.add(floor['image'])
         if 'sourceSize' in floor and not _image_size(floor['sourceSize']):
             raise ValueError('Invalid source dimensions')
+        if 'nowPlaying' in floor and not _pair(floor['nowPlaying']):
+            raise ValueError('Invalid player position')
         placements = floor.get('placements', [])
         if not isinstance(placements,list) or len(placements)>128:
             raise ValueError('Invalid floor devices')

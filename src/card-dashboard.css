@@ -104,3 +104,38 @@
 .gc :is(.gc-bottom,.gc-shortcut-list) [data-icon=moon] svg{color:#a6ceff;filter:drop-shadow(0 0 1px #152f55)}
 .gc-bottom :is([data-group=day]+[data-group=shade],[data-group=shade]+[data-group=day]){position:relative}
 .gc-bottom :is([data-group=day]+[data-group=shade],[data-group=shade]+[data-group=day])::before{content:"";position:absolute;inset-inline-start:-2px;inset-block:28%;border-inline-start:1px solid currentColor;opacity:.32;pointer-events:none}
+
+/* The anchor is a percentage of the artwork, independent of viewport letterboxing. */
+#gc-player{--nw:min(96%,clamp(248px,25%,350px));--nh:58px;position:absolute;z-index:6;direction:ltr;width:var(--nw);top:clamp(var(--nh),var(--ny),100% - var(--nh));left:clamp(var(--nw)/2,var(--nx),100% - var(--nw)/2);transform:translate(-50%,-50%);color:#f4f7fa;border:1px solid #ffffff24;border-radius:17px;overflow:hidden;background:linear-gradient(115deg,#293640f5,#16191ef2);box-shadow:0 5px 20px #0004;backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);font:14px/1.25 system-ui,sans-serif}
+#gc-player[hidden]{display:none}
+#gc-player .np-row{position:relative;display:flex;flex-direction:column;padding:8px 8px 4px;gap:2px}
+#gc-player button{display:flex;align-items:center;justify-content:center;padding:0;border-radius:10px;min-width:0;min-height:0}
+#gc-player button:not(:disabled):hover{background:#ffffff12}
+#gc-player .np-info{gap:10px;justify-content:flex-start;text-align:start;margin-right:31px}
+.np-art{display:grid;place-items:center;flex:none;position:relative;width:52px;height:52px;border-radius:10px;overflow:hidden;color:#a0ece0;background:linear-gradient(135deg,#366266,#293a4c);font-size:25px}
+#gc-player .np-art img{object-fit:cover}
+.np-text{flex:1;min-width:0}
+#gc-player bdi{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np-room{font-size:11px;font-weight:650;color:#8ee1d7}
+.np-track{font-size:15px;font-weight:650;line-height:1.45}
+.np-artist{font-size:12px;color:#ced4dc}
+#gc-player .np-size{position:absolute;right:2px;top:2px;z-index:2;color:#cbd4df;width:34px;height:34px}
+.np-actions{display:flex;justify-content:center;align-items:center;gap:5px}
+#gc-player .np-actions button{width:48px;height:38px}
+#gc-player .np-actions button:nth-child(2){background:#def8f2;color:#162832;border-radius:50%;width:34px;height:34px}
+#gc-player .np-actions button:disabled{opacity:.32}
+.np-meter{position:absolute;bottom:0;left:0;right:0;height:3px;background:#ffffff20}
+.np-meter i{display:block;height:100%;background:#80dfd1;transform-origin:left}
+#gc-player.mini{--nw:min(94%,178px);--nh:27px;border-radius:14px}
+#gc-player.mini .np-row{padding:6px}
+#gc-player.mini .np-art{width:34px;height:34px;font-size:18px}
+#gc-player.mini .np-artist,#gc-player.duet .np-artist{display:none}
+#gc-player.mini .np-track,#gc-player.duet .np-track{font-size:12px}
+#gc-player.duet .np-row{flex-direction:row;align-items:center;padding:7px 4px}
+#gc-player.duet .np-info{flex:1;margin-right:0;gap:5px}
+#gc-player.duet .np-row:first-of-type{padding-right:33px}
+#gc-player.duet .np-row+.np-row{border-top:1px solid #fff2;padding-right:33px}
+#gc-player.duet .np-art{width:34px;height:34px}
+#gc-player.duet .np-actions{gap:0}
+#gc-player.duet .np-actions button{width:31px;height:36px}
+#gc-player.duet .np-actions button:nth-child(2){height:31px}
