@@ -419,6 +419,59 @@ const genieCardLayout = `<main class="gc" aria-label="Genie Floorplan">
   <dialog class="gc-dialog" id="gc-dialog" aria-labelledby="gc-dialog-label"><div class="gc-panel"><header><h2 id="gc-dialog-label"></h2><button type="button" id="gc-dismiss" data-dismiss>${genieCardIcon('close')}</button></header><div id="gc-panel-content"></div></div></dialog>
   <p id="gc-status" class="gc-status" role="status"></p></main><dialog id="gc-viewport" aria-label="Genie Floorplan"></dialog>`;
 
+// Keep a short, device-local history. Never persist messages, URLs, stacks or entity data.
+function genieDiagnostics(on,scope){
+  const key='genie.diagnostics.v1:'+String(scope||'default');
+  let rows=[],saved=true,connected,last=Date.now(),lastError=0;
+  try{
+    const data=JSON.parse(localStorage.getItem(key)||'[]');
+    if(Array.isArray(data))rows=data.slice(-99).filter(r=>Array.isArray(r)&&Number.isFinite(r[0])&&typeof r[1]==='string'&&r[1].length<64);
+  }catch{}
+  function record(event){
+    rows.push([Date.now(),event]);
+    if(rows.length>100)rows.shift();
+    try{localStorage.setItem(key,JSON.stringify(rows));}catch{saved=false;}
+  }
+  const nav=performance.getEntriesByType?.('navigation')?.[0];
+  const first=!window.__genieMapMounted;
+  window.__genieMapMounted=true;
+  record(first?(nav?.type==='reload'?'Page reload':'Page start'):'Map remounted');
+  on(window,'pagehide',()=>record('Page hidden'));
+  on(window,'pageshow',e=>{last=Date.now();if(e.persisted)record('Page restored');});
+  on(document,'visibilitychange',()=>{last=Date.now();record(document.hidden?'Background':'Foreground');});
+  for(const type of ['online','offline'])on(window,type,()=>record('Network '+type));
+  function error(event){
+    if(Date.now()-lastError<1000)return;
+    lastError=Date.now();
+    const name=event.error?.name;
+    const kind=['TypeError','ReferenceError','RangeError','SyntaxError'].includes(name)?name:'JS error';
+    const source=/genie[-_]floorplan/i.test(event.filename||'')?'Map':'Page';
+    record(event.type==='error'?source+' '+kind+' L'+(Number(event.lineno)||0):'Page promise rejection');
+  }
+  on(window,'error',error);
+  on(window,'unhandledrejection',error);
+  return {
+    tick(){
+      const now=Date.now(),gap=now-last;
+      last=now;
+      if(!document.hidden&&gap>=4000)record('Timer gap '+Math.round(gap/1000)+'s');
+    },
+    connection(value){
+      if(typeof value!=='boolean'||connected===value)return;
+      connected=value;record(value?'HA connected':'HA disconnected');
+    },
+    action(ms,failed){if(failed||ms>=1000)record((failed?'Action failed ':'Slow action ')+Math.round(ms)+'ms');},
+    slow(ms){if(ms>=250)record('Slow render '+Math.round(ms)+'ms');},
+    dispose(){record('Map closed');},
+    report(){
+      return (saved?'':'Memory only\n')+rows.slice().reverse().map(([t,event])=>{
+        const date=new Date(t);
+        return date.toLocaleString('en-GB',{hour12:false})+'  '+event;
+      }).join('\n');
+    }
+  };
+}
+
 function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,adapter}) {
   const $=id=>root.getElementById(id), esc=genieCardEsc, icon=genieCardIcon;
   const c=GENIE_CARD_COPY[language]||GENIE_CARD_COPY.en, qc=GENIE_QUICK_COPY[language]||GENIE_QUICK_COPY.en, locale=language==='he'?'he-IL':'en-GB';
@@ -431,7 +484,9 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   const button=(label,attrs='',body=esc(label))=>`<button type="button" ${attrs}>${body}</button>`;
   const active=(entry)=>entry?.ready && (entry.position!==null ? entry.position>0 : entry.state==='open');
   const clock=()=>{const now=new Date(),h=now.getHours();$('gc-greeting').textContent=h>=5&&h<12?c.morning:h>=12&&h<17?c.afternoon:h>=17&&h<22?c.evening:c.night;$('gc-day').textContent=new Intl.DateTimeFormat(locale,{weekday:'short'}).format(now);$('gc-time').textContent=new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',hour12:false}).format(now);$('gc-time').dateTime=now.toISOString()};
-  const timer=setInterval(clock,1000);clock();
+  const diagnostics=genieDiagnostics(on,displayScope);
+  const diagnosticTitle=language==='he'?'יומן אבחון':'Diagnostics';
+  const timer=setInterval(()=>{diagnostics.tick();clock();},1000);clock();
   let display;
   function fit(){
     const ratio=art.naturalWidth/art.naturalHeight;
@@ -506,14 +561,17 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   function renderPanel(){
     if(!panel)return;
     const previous=root.activeElement?.id, content=$('gc-panel-content');let heading='', html='';
-    if(panel.kind==='display'){heading=display.copy.title;html=display.settings();}
+    if(panel.kind==='diagnostics'){
+      heading=diagnosticTitle;
+      html='<pre dir="ltr" style="white-space:pre-wrap;text-align:left;user-select:text;-webkit-user-select:text;font:13px/1.6 monospace">'+esc(diagnostics.report())+'</pre>';
+    }else if(panel.kind==='display'){heading=display.copy.title;html=display.settings();}
     else if(panel.kind==='floors'){
       heading=c.floor;html=`<div class="gc-rows">${floors.map((f,i)=>button(itemName(f,'label'),`data-floor="${i}" aria-current="${i===floor?'true':'false'}"`)).join('')}</div>`;
     }else if(panel.kind==='shortcuts'){
       heading=qc.title;html=`<div class="gc-rows gc-shortcut-list">${(state.scenes?.[current().id]||[]).map(shortcutButton).join('')}</div>`;
     }else if(panel.kind==='menu'){
       const groups=loose();heading=c.tools;
-      html=`<div class="gc-rows">${adapter.home?button(qc.home,'id="gc-return-home" data-home'): ''}<button type="button" id="gc-display-settings">${display.copy.title}</button>${floors.length>1?button(c.floor,'data-open="floors"'):''}</div><p class="gc-menu-clock">${esc($('gc-greeting').textContent)} · ${esc($('gc-day').textContent)} · <bdi>${esc($('gc-time').textContent)}</bdi></p><div class="gc-menu-categories">${categoryButtons()}</div><h3>${c.rooms}</h3><div class="gc-rows">${current().rooms.map((r,i)=>button(itemName(r,'name'),`data-open="room" data-key="${i}"`)).join('')}</div>${groups.length?`<h3>${c.loose}</h3><div class="gc-rows">${groups.map((x,i)=>button(x.name,`data-open="loose" data-key="${i}"`,`${esc(x.name)} <bdi>${esc(coverText(x))}</bdi>`)).join('')}</div>`:''}`;
+      html=`<div class="gc-rows">${adapter.home?button(qc.home,'id="gc-return-home" data-home'): ''}<button type="button" id="gc-display-settings">${display.copy.title}</button><button type="button" data-open="diagnostics">${diagnosticTitle}</button>${floors.length>1?button(c.floor,'data-open="floors"'):''}</div><p class="gc-menu-clock">${esc($('gc-greeting').textContent)} · ${esc($('gc-day').textContent)} · <bdi>${esc($('gc-time').textContent)}</bdi></p><div class="gc-menu-categories">${categoryButtons()}</div><h3>${c.rooms}</h3><div class="gc-rows">${current().rooms.map((r,i)=>button(itemName(r,'name'),`data-open="room" data-key="${i}"`)).join('')}</div>${groups.length?`<h3>${c.loose}</h3><div class="gc-rows">${groups.map((x,i)=>button(x.name,`data-open="loose" data-key="${i}"`,`${esc(x.name)} <bdi>${esc(coverText(x))}</bdi>`)).join('')}</div>`:''}`;
     } else if(panel.kind==='cover'||panel.kind==='loose'){
       const s=placed()[panel.index], looseCover=panel.kind==='loose';
       const x=looseCover?loose()[panel.index]:s&&state.shutters?.[s.id];
@@ -567,6 +625,10 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     return rooms+shutters+placements;
   }
   function render(){
+    const start=performance.now();
+    try{return renderMap();}finally{diagnostics.slow(performance.now()-start);}
+  }
+  function renderMap(){
     const f=current(), focused=root.activeElement?.dataset||{};
     if(!categories().includes(category))category='lights';
     const status=state.online?c.connected:c.offline;
@@ -597,7 +659,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
     }
   }
   function selectFloor(i){if(i===floor){if(dialog.open)dialog.close();return;}floor=i;if(dialog.open)dialog.close();render();$('gc-floors').querySelector($('gc-floors').classList.contains('gc-compact-rail')?'.gc-rail-menu':`[data-floor="${i}"]`)?.focus({preventScroll:true});}
-  function action(fn){Promise.resolve().then(fn).catch(()=>{const status=$('gc-status');if(!status)return;status.textContent=c.failed;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{status.textContent=''},3500)});}
+  function action(fn){const start=performance.now();Promise.resolve().then(fn).then(()=>{if(!controls.signal.aborted)diagnostics.action(performance.now()-start,false);}).catch(()=>{if(controls.signal.aborted)return;diagnostics.action(performance.now()-start,true);const status=$('gc-status');if(!status)return;status.textContent=c.failed;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{status.textContent=''},3500)});}
   function coverAction(a,v){if(!panel||!state.online)return;const target=panel.kind==='loose'?loose()[panel.index]:placed()[panel.index];if(!target)return;const id=panel.kind==='loose'?target.key:state.shutters?.[target.id]?.key;action(()=>adapter.cover(id,a,v));}
   const lightPressTarget=e=>e.composedPath().find(n=>n?.matches?.('button[data-tap-light]'));
   function lightGesture(b,held){
@@ -649,7 +711,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   on(dialog,'close',()=>{if(dialog.open)return;panel=null;const source=opener;opener=null;(source?.isConnected?source:source?.dataset.open&&$('gc-targets').querySelector(`[data-open="${source.dataset.open}"][data-key="${source.dataset.key}"]`)||(source?.dataset.open==='shortcuts'?$('gc-bottom').querySelector('.gc-more-actions'):null)||$('gc-more'))?.focus({preventScroll:true});});
   display=mountGenieDisplay(root,{shell,dialog,language,scope:displayScope,on,fit,icon,openSettings:b=>open({kind:'display'},b),activity:()=>drawing||Boolean(pressedLight)});
   render();
-  return {closeFullscreen:()=>display.closeFullscreen(),update(next){const key=JSON.stringify([next.rooms,next.unplaced,next.shutters,next.placements,next.scenes,next.online]);if(key===snapshotKey&&!next.force)return;snapshotKey=key;state=next;if(drawing||pressedLight)changesPending=true;else render();},dispose(){clearInterval(timer);clearTimeout(noticeTimer);observer.disconnect();controls.abort();display.dispose();}};
+  return {closeFullscreen:()=>display.closeFullscreen(),update(next){diagnostics.connection(next.online);const key=JSON.stringify([next.rooms,next.unplaced,next.shutters,next.placements,next.scenes,next.online]);if(key===snapshotKey&&!next.force)return;snapshotKey=key;state=next;if(drawing||pressedLight)changesPending=true;else render();},dispose(){diagnostics.dispose();clearInterval(timer);clearTimeout(noticeTimer);observer.disconnect();controls.abort();display.dispose();}};
 }
 
 const GENIE_HOME_ID = /^[a-z][a-z0-9_-]{0,63}$/;
