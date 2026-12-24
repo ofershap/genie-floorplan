@@ -5,9 +5,9 @@ let storage='',now=10000;
 function setup(type,blocked=false){
  const window=new EventTarget(),document=new EventTarget(),controller=new AbortController();
  const context={window,document,Date:class extends Date{static now(){return now}},
- performance:{getEntriesByType:()=>[{type}]},localStorage:{
+ genieDisplayKey:()=> 'genie.display.v1.fixture',performance:{getEntriesByType:()=>[{type}]},localStorage:{
  getItem(){if(blocked)throw Error();return storage||null},
- setItem(k,v){if(blocked)throw Error();storage=v}}};
+ setItem(k,v){if(blocked)throw Error();storage=v},removeItem(){}}};
  const factory=vm.runInNewContext(code+';genieDiagnostics',context);
  const log=factory((t,k,h)=>t.addEventListener(k,h,{signal:controller.signal}),'test');
  return {log,window,document,controller};

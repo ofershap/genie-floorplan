@@ -34,3 +34,11 @@ kiosk_mode:
 Open the dedicated dashboard as the regular user. Use `?disable_km` on the dashboard URL to temporarily recover the normal chrome unless the plugin has been explicitly configured to ignore that query parameter. Settings for individual users or mobile may override `non_admin_settings`; see the plugin documentation.
 
 Kiosk Mode is presentation, not security. Give the regular user access only to the map and devices they should control, using [Genie viewer access](ha-local.md#choose-who-can-view-each-map) and Home Assistant's own permissions. The example does not grant or change either.
+
+## Recovering from connectivity failures
+
+The reader retries transient home-loading failures with a bounded delay and checks the existing Home Assistant WebSocket heartbeat while visible. During a temporary disconnect on the same authenticated connection it retains the previous map in memory, marks it offline and disables device control. Reconnection revalidates access before restoring control. A denied or unavailable home is not retried until the connection changes or reconnects.
+
+In Wall tablet mode only, if recovery has failed for at least 30 seconds, the reader may reload the page after verifying that the local web server responds. Automatic reloads are limited to one per five minutes for each local user/map partition and suppressed when local storage is unavailable or the page is hidden. Recovery events are recorded in the local diagnostic journal. This cannot recover a suspended or terminated iOS web view.
+
+For iPad kiosks, use the Companion app's own [Kiosk mode](https://companion.home-assistant.io/docs/integrations/ios-kiosk-mode/) with Keep screen on and Auto reload (start with five minutes). Select the Genie dashboard, and disable a blank screensaver if the floorplan should remain visible. The native kiosk also accepts `kiosk_reload` from Home Assistant while the app is in the foreground and remote kiosk commands are enabled. Verify support on your actual iPad and app version; the browser watchdog is not a substitute for native recovery.
