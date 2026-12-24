@@ -93,6 +93,7 @@ function genieDiagnostics(on,scope){
   on(window,'error',error);
   on(window,'unhandledrejection',error);
   return {
+    recovery:record,
     tick(){
       const now=Date.now(),gap=now-last;
       last=now;
@@ -535,7 +536,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   on(dialog,'close',()=>{if(dialog.open)return;clearTimeout(panel?.timer);panel=null;const source=opener;opener=null;(source?.isConnected?source:source?.dataset.open&&$('gc-targets').querySelector(`[data-open="${source.dataset.open}"][data-key="${source.dataset.key}"]`)||(source?.dataset.open==='shortcuts'?$('gc-bottom').querySelector('.gc-more-actions'):null)||$('gc-more'))?.focus({preventScroll:true});});
   display=mountGenieDisplay(root,{shell,dialog,language,scope:displayScope,on,fit,icon,openSettings:b=>open({kind:'display'},b),activity:()=>drawing||Boolean(pressedLight)});
   render();
-  return {closeFullscreen:()=>display.closeFullscreen(),update(next){diagnostics.connection(next.online);const key=JSON.stringify([next.rooms,next.unplaced,next.shutters,next.placements,next.scenes,next.online]);if(key===snapshotKey&&!next.force)return;snapshotKey=key;state=next;
+  return {recovery:diagnostics.recovery,offline(){this.update({...state,online:false,force:true});},closeFullscreen:()=>display.closeFullscreen(),update(next){diagnostics.connection(next.online);const key=JSON.stringify([next.rooms,next.unplaced,next.shutters,next.placements,next.scenes,next.online]);if(key===snapshotKey&&!next.force)return;snapshotKey=key;state=next;
     if(targets.size){
       const covers=[...Object.values(next.shutters||{}),...Object.values(next.unplaced||{}).flat()];
       for(const [id,pending] of targets){

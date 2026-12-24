@@ -457,6 +457,7 @@ function genieDiagnostics(on,scope){
   on(window,'error',error);
   on(window,'unhandledrejection',error);
   return {
+    recovery:record,
     tick(){
       const now=Date.now(),gap=now-last;
       last=now;
@@ -899,7 +900,7 @@ function mountCompactGenie(root,{floors,language='en',homeName='',displayScope,a
   on(dialog,'close',()=>{if(dialog.open)return;clearTimeout(panel?.timer);panel=null;const source=opener;opener=null;(source?.isConnected?source:source?.dataset.open&&$('gc-targets').querySelector(`[data-open="${source.dataset.open}"][data-key="${source.dataset.key}"]`)||(source?.dataset.open==='shortcuts'?$('gc-bottom').querySelector('.gc-more-actions'):null)||$('gc-more'))?.focus({preventScroll:true});});
   display=mountGenieDisplay(root,{shell,dialog,language,scope:displayScope,on,fit,icon,openSettings:b=>open({kind:'display'},b),activity:()=>drawing||Boolean(pressedLight)});
   render();
-  return {closeFullscreen:()=>display.closeFullscreen(),update(next){diagnostics.connection(next.online);const key=JSON.stringify([next.rooms,next.unplaced,next.shutters,next.placements,next.scenes,next.online]);if(key===snapshotKey&&!next.force)return;snapshotKey=key;state=next;
+  return {recovery:diagnostics.recovery,offline(){this.update({...state,online:false,force:true});},closeFullscreen:()=>display.closeFullscreen(),update(next){diagnostics.connection(next.online);const key=JSON.stringify([next.rooms,next.unplaced,next.shutters,next.placements,next.scenes,next.online]);if(key===snapshotKey&&!next.force)return;snapshotKey=key;state=next;
     if(targets.size){
       const covers=[...Object.values(next.shutters||{}),...Object.values(next.unplaced||{}).flat()];
       for(const [id,pending] of targets){
@@ -938,7 +939,7 @@ const localHomeName = value => typeof value==='string'?value.trim().slice(0,100)
 const percent = value => Number.isFinite(value)?Math.max(0,Math.min(100,Math.round(value))):null;
 
 class GenieFloorplan extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:'open'});this._generation=0}
+  constructor(){super();this.attachShadow({mode:'open'});this._generation=0;this._retryAt=0;this._failureSince=null;this._nextPing=0;this._nextProbe=0;this._attempts=0}
   setConfig(config){
     if(!config||typeof config.home!=='string'||!GENIE_HOME_ID.test(config.home))throw Error('Set home to a local Genie Floorplan home ID');
     if(['scene','assets','images','entities','cover','bindings'].some(key=>Object.hasOwn(config,key)))throw Error('Store the home in the Genie Floorplan integration, not in dashboard YAML');
@@ -948,36 +949,125 @@ class GenieFloorplan extends HTMLElement {
     this._config={language:config.language,homeName:localHomeName(config.home_name)};this._stop();this._synthetic={...fixture,bindings:{lights:config.entities||{},cover:config.cover,shutters:config.shutters||{},devices:config.devices||{},scenes:config.scenes||{}}};
     this._mount(this._synthetic);this._sync();
   }
-  connectedCallback(){if(this._synthetic&&!this._dashboard)this._mount(this._synthetic);this._connect()}
-  disconnectedCallback(){this._stop()}
+  connectedCallback(){
+    if(this._synthetic&&!this._dashboard)this._mount(this._synthetic);
+    if(!this._watch){
+      this._watch=new AbortController();
+      const wake=()=>{if(!document.hidden){this._nextPing=0;this._watchdog();}};
+      for(const [target,type] of [[window,'online'],[window,'pageshow'],[document,'visibilitychange']])target.addEventListener(type,wake,{signal:this._watch.signal});
+      this._watchTimer=setInterval(()=>this._watchdog(),5000);
+    }
+    this._connect();
+  }
+  disconnectedCallback(){this._watch?.abort();this._watch=null;clearInterval(this._watchTimer);this._stop()}
   getCardSize(){return 7}
   set hass(hass){this._hass=hass;this._connect()}
   _lang(){return (this._displayLanguage||this._config?.language||this._hass?.language||'en').toLowerCase().startsWith('he')?'he':'en'}
   _message(kind){
     const he=this._lang()==='he';const text=({loading:he?'מפת הבית נטענת…':'Loading floorplan…',offline:he?'אין חיבור ל־Home Assistant.':'Home Assistant is disconnected.',denied:he?'אין לך הרשאה לצפות במפה הזאת.':'You do not have permission to view this floorplan.',missing:he?'המפה אינה זמינה. בדוק את ההגדרות המקומיות.':'Floorplan unavailable. Check the local Genie Floorplan setup.'})[kind];
-    const panel=document.createElement('ha-card');panel.dir=he?'rtl':'ltr';panel.style.padding='16px';panel.setAttribute('role','status');panel.textContent=text;this.shadowRoot.replaceChildren(panel);
+    const panel=document.createElement('ha-card');panel.dir=he?'rtl':'ltr';panel.style.padding='16px';panel.setAttribute('role','status');panel.textContent=text;if(this._messageKind===kind&&this.shadowRoot.firstChild?.localName==='ha-card')return;
+    this._messageKind=kind;this.shadowRoot.replaceChildren(panel);
   }
-  _stop(){this._generation++;this._dashboard?.dispose();this._dashboard=null;this._session=null;this._wasOffline=false;this._attempted=false;this._scene=null;this._bindings=null;this.shadowRoot.replaceChildren()}
+  _cancelLoad(){this._generation++;clearTimeout(this._loadTimer);clearTimeout(this._pingTimer);this._loadTimer=null;this._pingTimer=null;this._attempted=false;this._pingPending=false}
+  _stop(){this._cancelLoad();this._dashboard?.dispose();this._dashboard=null;this._session=null;this._wasOffline=false;this._retryAt=0;this._attempts=0;this._failureSince=null;this._terminal=false;this._nextPing=0;this._nextProbe=0;this._probe?.abort();this._probe=null;this._scene=null;this._bindings=null;this._messageKind=null;this.shadowRoot.replaceChildren()}
+  _scope(){return [this._session?.user,this._config?.home]}
+  _recoveryLog(event){
+    if(!this._session)return;
+    if(this._dashboard){this._dashboard.recovery(event);return;}
+    const key=genieDisplayKey(this._scope())?.replace('genie.display.v1.','genie.diagnostics.v2.');
+    try{if(key){const rows=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([...(Array.isArray(rows)?rows:[]).slice(-99),[Date.now(),event]]));}}catch{}
+  }
+  _markOffline(){
+    if(!this._wasOffline){
+      this._cancelLoad();this._wasOffline=true;this._failureSince??=Date.now();
+      this._dashboard?.offline();this._recoveryLog('Recovery disconnected');
+    }
+  }
   _connect(){
     if(!this.isConnected||!this._config)return;
     const h=this._hass;if(this._synthetic){this._sync();return}
     const user=h?.user;
-    if(h?.connected===false&&user?.id&&this._dashboard&&this._session?.user===user.id&&this._session?.connection===h.connection){this._wasOffline=true;this._sync(true);return}
-    if(!user?.id||h.connected===false||typeof h.callWS!=='function'){
-      if(this._session||this._dashboard)this._stop();this._message(h?.connected===false?'offline':'loading');return;
+    // Never retain private art across user or connection changes.
+    if(this._session&&(this._session.user!==user?.id||this._session.connection!==h?.connection))this._stop();
+    if(!user?.id||typeof h.callWS!=='function'){this._message('loading');return;}
+    if(!this._session)this._session={user:user.id,connection:h.connection};
+    if(h.connected===false||h.connection?.connected===false){
+      if(this._terminal){this._terminal=false;this._retryAt=0;}
+      this._markOffline();if(!this._dashboard)this._message('offline');return;
     }
-    if(this._wasOffline||this._session?.user!==user.id||this._session?.connection!==h.connection){this._stop();this._session={user:user.id,connection:h.connection}}
-    if(this._dashboard){this._sync();return}
-    if(this._attempted)return;this._attempted=true;this._message('loading');const generation=this._generation,home=this._config.home;
+    if(this._terminal)return;
+    if(this._dashboard&&!this._wasOffline){this._sync();return;}
+    if(this._attempted||Date.now()<this._retryAt)return;
+    this._attempted=true;const generation=this._generation,home=this._config.home;
+    if(!this._dashboard)this._message('loading');
+    if(this._failureSince!==null)this._recoveryLog('Recovery retry');
+    const fail=error=>{
+      if(generation!==this._generation||!this.isConnected||!this._attempted)return;
+      this._cancelLoad();this._failureSince??=Date.now();
+      // A denial or unavailable home is never healed by repeated reloads. Remove any old map.
+      if(['unauthorized','home_unavailable'].includes(error?.code)){
+        this._recoveryLog('Recovery access unavailable');this._dashboard?.dispose();this._dashboard=null;this._scene=null;this._bindings=null;this._terminal=true;
+        this._message(error.code==='unauthorized'?'denied':'missing');return;
+      }
+      this._wasOffline=true;this._dashboard?.offline();this._attempts++;
+      this._retryAt=Date.now()+Math.min(30000,2000*2**Math.min(this._attempts-1,4));
+      this._recoveryLog(error?.code==='genie_timeout'?'Recovery load timeout':'Recovery load failed');
+      if(!this._dashboard)this._message('offline');
+    };
+    this._loadTimer=setTimeout(()=>fail({code:'genie_timeout'}),12000);
     Promise.resolve().then(()=>generation===this._generation?h.callWS({type:'genie_floorplan/get_home',home_id:home}):null).then(payload=>{
-      if(generation!==this._generation||!this.isConnected)return;this._mount(payload);this._sync();
-    }).catch(error=>{
-      if(generation!==this._generation||!this.isConnected)return;this._message(error?.code==='unauthorized'?'denied':'missing');
-    });
+      if(generation!==this._generation||!this.isConnected||!this._attempted)return;
+      if(this._hass?.connected===false||this._hass?.connection?.connected===false){this._markOffline();return;}
+      const recovering=this._failureSince!==null;
+      this._mount(payload);
+      this._wasOffline=false;
+      this._sync(true);
+      clearTimeout(this._loadTimer);this._loadTimer=null;this._attempted=false;this._wasOffline=false;this._failureSince=null;this._attempts=0;this._retryAt=0;this._nextPing=Date.now()+30000;
+      if(recovering)this._recoveryLog('Recovery succeeded');
+    }).catch(fail);
+  }
+  _wallMode(){
+    if(this.shadowRoot.querySelector('main[data-gc-wall]'))return true;
+    try{return genieDisplayPrefs(JSON.parse(localStorage.getItem(genieDisplayKey(this._scope())))).wall;}catch{return false;}
+  }
+  _watchdog(){
+    if(!this.isConnected||!this._config||this._synthetic||document.hidden)return;
+    const h=this._hass,now=Date.now();
+    if(!this._dashboard||this._wasOffline||h?.connected===false||h?.connection?.connected===false||this._session?.user!==h?.user?.id||this._session?.connection!==h?.connection)this._connect();
+    if(!this._session||this._terminal)return;
+    // Use the host websocket's supported ping API, never a separate credential/socket.
+    if(this._dashboard&&!this._wasOffline&&!this._pingPending&&now>=this._nextPing&&typeof h?.connection?.ping==='function'){
+      this._pingPending=true;this._nextPing=now+30000;const generation=this._generation;
+      const finish=ok=>{
+        if(generation!==this._generation||!this._pingPending)return;
+        clearTimeout(this._pingTimer);this._pingTimer=null;this._pingPending=false;
+        if(!ok){this._markOffline();this._recoveryLog('Recovery heartbeat failed');this._connect();}
+      };
+      this._pingTimer=setTimeout(()=>finish(false),8000);
+      Promise.resolve().then(()=>h.connection.ping()).then(()=>finish(true),()=>finish(false));
+    }
+    if(this._failureSince!==null&&now-this._failureSince>=30000&&now>=this._nextProbe&&this._wallMode()&&navigator.onLine!==false)this._probeReload();
+  }
+  async _probeReload(){
+    if(this._probe)return;
+    const generation=this._generation,key=genieDisplayKey(this._scope())?.replace('genie.display.v1.','genie.recovery.v1.');
+    const now=Date.now();this._nextProbe=now+30000;
+    // Without persistent storage there is no safe way to enforce a reload cooldown.
+    try{if(!key||now-Number(localStorage.getItem(key)||0)<300000)return;}catch{return;}
+    const controller=new AbortController();this._probe=controller;
+    const timer=setTimeout(()=>controller.abort(),5000);
+    try{
+      const response=await fetch('/',{cache:'no-store',credentials:'same-origin',redirect:'error',signal:controller.signal});
+      void response.body?.cancel().catch(()=>{});
+      if(!response.ok||generation!==this._generation||!this.isConnected||document.hidden||this._terminal||this._failureSince===null||!this._wallMode()||this.shadowRoot.getElementById('gc-dialog')?.open)return;
+      try{localStorage.setItem(key,String(Date.now()));}catch{return;}
+      this._recoveryLog('Recovery page reload');window.location.reload();
+    }catch{}finally{clearTimeout(timer);if(this._probe===controller)this._probe=null;}
   }
   _mount(payload){
     const scene=parseScene(payload?.scene,payload?.assets), bindings=payload?.bindings;
     if(!isRecord(bindings))throw Error('Invalid Genie Floorplan bindings');
+    this._dashboard?.dispose();this._dashboard=null;this._messageKind=null;
     this._scene=scene;this._bindings=bindings;
     this.shadowRoot.innerHTML=GENIE_COMPACT_STYLES+genieCardLayout;
     this._dashboard=mountCompactGenie(this.shadowRoot,{floors:scene.floors,language:this._lang(),homeName:this._config.homeName,displayScope:this._synthetic?['genie-fictional','demo']: [this._session?.user,this._config.home],adapter:{
@@ -1017,7 +1107,7 @@ class GenieFloorplan extends HTMLElement {
     return {name:typeof name==='string'&&name?name.slice(0,150):id, state:String(state??'').slice(0,120), available:live(value), domain, active:HA_MARKER_ACTIVE[domain]?.includes(value?.state)??false};
   }
   async _more(id){if(!live(this._entity(id))||!this._canAct())return;const generation=this._generation;await this._dashboard?.closeFullscreen();if(generation===this._generation&&this._canAct())this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));}
-  _canAct(){return this._hass?.connected!==false&&!!(this._synthetic||this._dashboard&&this._session?.user===this._hass?.user?.id)}
+  _canAct(){return this._hass?.connected!==false&&this._hass?.connection?.connected!==false&&!this._wasOffline&&!this._terminal&&!!(this._synthetic||this._dashboard&&this._session?.user===this._hass?.user?.id)}
   _device(r,i){const id=this._devices(r)[i];if(!['sensor','binary_sensor'].includes(entityDomain(id)))this._more(id)}
   _quick(f,i){
     const id=this._scenes(f)[i]?.id,d=entityDomain(id);
@@ -1066,6 +1156,7 @@ class GenieFloorplan extends HTMLElement {
   }
   _sync(force=false){
     if(!this._dashboard)return;
+    if(this._wasOffline){this._dashboard.offline();return;}
     const rooms=Object.create(null),unplaced=Object.create(null),shutters=Object.create(null),placements=Object.create(null),scenes=Object.create(null);
     const positioned=new Set(this._scene.floors.flatMap(f=>f.shutters.map(s=>this._shutterID(s)).filter(Boolean)));
     for(const f of this._scene.floors){
