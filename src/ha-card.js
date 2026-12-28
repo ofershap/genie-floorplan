@@ -26,7 +26,7 @@ const localHomeName = value => typeof value==='string'?value.trim().slice(0,100)
 const percent = value => Number.isFinite(value)?Math.max(0,Math.min(100,Math.round(value))):null;
 
 class GenieFloorplan extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:'open'});this._generation=0;this._retryAt=0;this._failureSince=null;this._nextPing=0;this._nextProbe=0;this._attempts=0}
+  constructor(){super();this.attachShadow({mode:'open'});this._generation=0;this._retryAt=0;this._failureSince=null;this._nextPing=0;this._attempts=0;this._notice=null}
   setConfig(config){
     if(!config||typeof config.home!=='string'||!GENIE_HOME_ID.test(config.home))throw Error('Set home to a local Genie Floorplan home ID');
     if(['scene','assets','images','entities','cover','bindings'].some(key=>Object.hasOwn(config,key)))throw Error('Store the home in the Genie Floorplan integration, not in dashboard YAML');
@@ -54,9 +54,10 @@ class GenieFloorplan extends HTMLElement {
     const he=this._lang()==='he';const text=({loading:he?'מפת הבית נטענת…':'Loading floorplan…',offline:he?'אין חיבור ל־Home Assistant.':'Home Assistant is disconnected.',denied:he?'אין לך הרשאה לצפות במפה הזאת.':'You do not have permission to view this floorplan.',missing:he?'המפה אינה זמינה. בדוק את ההגדרות המקומיות.':'Floorplan unavailable. Check the local Genie Floorplan setup.'})[kind];
     const panel=document.createElement('ha-card');panel.dir=he?'rtl':'ltr';panel.style.padding='16px';panel.setAttribute('role','status');panel.textContent=text;if(this._messageKind===kind&&this.shadowRoot.firstChild?.localName==='ha-card')return;
     this._messageKind=kind;this.shadowRoot.replaceChildren(panel);
+    if(this._notice)this.shadowRoot.append(this._notice);
   }
   _cancelLoad(){this._generation++;clearTimeout(this._loadTimer);clearTimeout(this._pingTimer);this._loadTimer=null;this._pingTimer=null;this._attempted=false;this._pingPending=false}
-  _stop(){this._cancelLoad();this._dashboard?.dispose();this._dashboard=null;this._session=null;this._wasOffline=false;this._retryAt=0;this._attempts=0;this._failureSince=null;this._terminal=false;this._nextPing=0;this._nextProbe=0;this._probe?.abort();this._probe=null;this._scene=null;this._bindings=null;this._messageKind=null;this.shadowRoot.replaceChildren()}
+  _stop(){this._cancelLoad();this._dashboard?.dispose();this._dashboard=null;this._session=null;this._wasOffline=false;this._retryAt=0;this._attempts=0;this._failureSince=null;this._terminal=false;this._nextPing=0;this._notice=null;this._scene=null;this._bindings=null;this._messageKind=null;this.shadowRoot.replaceChildren()}
   _scope(){return [this._session?.user,this._config?.home]}
   _recoveryLog(event){
     if(!this._session)return;
@@ -110,6 +111,7 @@ class GenieFloorplan extends HTMLElement {
       this._wasOffline=false;
       this._sync(true);
       clearTimeout(this._loadTimer);this._loadTimer=null;this._attempted=false;this._wasOffline=false;this._failureSince=null;this._attempts=0;this._retryAt=0;this._nextPing=Date.now()+30000;
+      this._notice?.remove();this._notice=null;
       if(recovering)this._recoveryLog('Recovery succeeded');
     }).catch(fail);
   }
@@ -133,23 +135,40 @@ class GenieFloorplan extends HTMLElement {
       this._pingTimer=setTimeout(()=>finish(false),8000);
       Promise.resolve().then(()=>h.connection.ping()).then(()=>finish(true),()=>finish(false));
     }
-    if(this._failureSince!==null&&now-this._failureSince>=30000&&now>=this._nextProbe&&this._wallMode()&&navigator.onLine!==false)this._probeReload();
+    if(this._failureSince!==null&&now-this._failureSince>=30000&&this._wallMode()&&navigator.onLine!==false)this._offerReload();
   }
-  async _probeReload(){
-    if(this._probe)return;
-    const generation=this._generation,key=genieDisplayKey(this._scope())?.replace('genie.display.v1.','genie.recovery.v1.');
-    const now=Date.now();this._nextProbe=now+30000;
-    // Without persistent storage there is no safe way to enforce a reload cooldown.
-    try{if(!key||now-Number(localStorage.getItem(key)||0)<300000)return;}catch{return;}
-    const controller=new AbortController();this._probe=controller;
-    const timer=setTimeout(()=>controller.abort(),5000);
-    try{
-      const response=await fetch('/',{cache:'no-store',credentials:'same-origin',redirect:'error',signal:controller.signal});
-      void response.body?.cancel().catch(()=>{});
-      if(!response.ok||generation!==this._generation||!this.isConnected||document.hidden||this._terminal||this._failureSince===null||!this._wallMode()||this.shadowRoot.getElementById('gc-dialog')?.open)return;
-      try{localStorage.setItem(key,String(Date.now()));}catch{return;}
-      this._recoveryLog('Recovery page reload');window.location.reload();
-    }catch{}finally{clearTimeout(timer);if(this._probe===controller)this._probe=null;}
+  // The card never reloads the page on its own: a full reload takes down every other card
+  // on the dashboard. After a failed recovery it offers a reload and waits for a press.
+  _offerReload(){
+    const he=this._lang()==='he';
+    const text=he?'אין תגובה מ־Home Assistant. טען מחדש את הדף כדי לנסות להתחבר שוב.':'Home Assistant is not responding. Reload the page to try again.';
+    const label=he?'טעינת הדף':'Reload page';
+    let bar=this._notice;
+    if(!bar||bar.parentNode!==this.shadowRoot){
+      // Inline styles survive the card replacing its own shadow content with a status message.
+      this.style.position='relative';
+      bar=document.createElement('div');bar.className='gc-recovery';bar.setAttribute('role','status');
+      bar.style.cssText='display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 20px);margin:10px auto;padding:8px 8px 8px 16px;border:1px solid #ffffff4a;border-radius:12px;background:#272a2c;color:#f5f4ef;font:14px/1.35 system-ui,sans-serif;box-shadow:0 10px 40px #0008';
+      const span=document.createElement('span');
+      const button=document.createElement('button');button.type='button';
+      button.style.cssText='font:inherit;min-height:44px;padding:8px 16px;border:1px solid #ffffff4a;border-radius:9px;background:#3d4043;color:inherit;cursor:pointer';
+      const paint=on=>{button.style.background=on?'#4c5054':'#3d4043'};
+      button.addEventListener('mouseenter',()=>paint(true));button.addEventListener('mouseleave',()=>paint(false));
+      button.addEventListener('focus',()=>paint(true));button.addEventListener('blur',()=>paint(false));
+      button.addEventListener('click',()=>{this._recoveryLog('Recovery page reload');const view=this.ownerDocument?.defaultView;if(view)view.location.reload();});
+      bar.append(span,button);
+      this.shadowRoot.append(bar);
+      this._notice=bar;
+      this._recoveryLog('Recovery reload offered');
+    }
+    if(this._dashboard){
+      // Sit below the card's own toolbar, whose height depends on the language and width.
+      const top=this.shadowRoot.querySelector('.gc-top');
+      bar.style.position='absolute';bar.style.top=Math.round((top?.getBoundingClientRect().height||48)+10)+'px';bar.style.insetInline='0';bar.style.zIndex='9';
+    }
+    else{bar.style.position='static';bar.style.top='';bar.style.insetInline='';bar.style.zIndex='';}
+    bar.dir=he?'rtl':'ltr';
+    bar.firstChild.textContent=text;bar.lastChild.textContent=label;
   }
   _mount(payload){
     const scene=parseScene(payload?.scene,payload?.assets), bindings=payload?.bindings;
