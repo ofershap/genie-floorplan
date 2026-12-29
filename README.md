@@ -46,9 +46,21 @@ Open the [live demo](https://ofershap.github.io/genie-floorplan/) or download [t
 
 ## Install
 
-### HACS
+### HACS default store
 
-Add `https://github.com/ofershap/genie-floorplan` to HACS as a custom **Integration** repository, then install the latest reviewed release. Follow the [HACS notes](docs/hacs-install.md) and [local setup](docs/ha-local.md). The default HACS catalog submission is in progress; this repository is not claiming a default listing yet.
+In Home Assistant, open HACS, search Integrations for **Genie FloorWish**, and download it.
+
+### HACS custom repository
+
+To add it manually, add `https://github.com/ofershap/genie-floorplan` to HACS as a custom **Integration** repository, then install it.
+
+After installation, add this to `configuration.yaml`, check the configuration, and restart Home Assistant:
+
+```yaml
+genie_floorplan:
+```
+
+Follow the [HACS notes](docs/hacs-install.md) and [local setup](docs/ha-local.md).
 
 ### Manual setup
 
