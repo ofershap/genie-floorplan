@@ -2,7 +2,7 @@
 
 # Genie FloorWish
 
-[English](README.md) · [הדגמה חיה](https://ofershap.github.io/genie-floorplan/) · [התקנה ב־Home Assistant](docs/ha-local.md) · [הערות HACS](docs/hacs-install.md) · [הגדרת טאבלט קיר](docs/wall-tablet.md)
+[English](README.md) · [הדגמה חיה](https://ofershap.github.io/genie-floorplan/) · [התקנה ב־Home Assistant](docs/ha-local.md) · [התקנה דרך HACS](docs/hacs-install.md) · [הגדרת טאבלט קיר](docs/wall-tablet.md)
 
 **דשבורד אינטראקטיבי עם מפת בית בתלת ממד עבור Home Assistant.** לחצו על מנורה וראו את החדר מתבהר. גררו תריס ל־38% וראו את היעד בזמן שהוא בתנועה. עברו בין הקומות באותו מסך, בטלפון או בטאבלט קיר.
 
@@ -10,7 +10,7 @@
 
 [![Build your home with AI](https://img.shields.io/badge/Build%20your%20home%20with%20AI-Setup%20guide-137C73?style=for-the-badge)](AI-SETUP.md)
 
-[![מאגר HACS מותאם](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://www.hacs.xyz/docs/faq/custom_repositories/) [![תמיכה ב־Home Assistant 2026.12.2 ומעלה](https://img.shields.io/badge/Home%20Assistant-2026.12.2%2B-41BDF5)](https://www.home-assistant.io/) [![רישיון MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![הקטלוג הרשמי של HACS](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](docs/hacs-install.md) [![תמיכה ב־Home Assistant 2026.12.2 ומעלה](https://img.shields.io/badge/Home%20Assistant-2026.12.2%2B-41BDF5)](https://www.home-assistant.io/) [![רישיון MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![בדיקת HACS](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml) [![בדיקת Hassfest](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml)
 
 ![מפת בית דמיונית עם חדרים מרוהטים ותאורה לפי אזורי החדרים](docs/screens/release-hero.png)
@@ -18,8 +18,8 @@
 ## מתחילים בשלושה צעדים
 
 1. **מנסים.** פתחו את [הדמו החי](https://ofershap.github.io/genie-floorplan/) כדי להתנסות במפה הדמיונית בלי להתקין דבר.
-2. **מתקינים.** הוסיפו את הפרויקט ל־HACS כרכיב מסוג **Integration** או [התקינו ידנית](docs/ha-local.md). נדרשת גרסת Home Assistant 2026.12.2 ומעלה.
-3. **מוסיפים את הכרטיסים.** רשמו את הקובץ `/genie-floorplan/card.js`, ואז [הוסיפו את כרטיסי התצוגה והעריכה](docs/ha-local.md#visual-editor) עם אותו מזהה `home`. התחילו בדוגמה הדמיונית.
+2. **מתקינים.** חפשו ב־HACS את **Genie FloorWish** והורידו את האינטגרציה, או [התקינו ידנית](docs/ha-local.md). נדרשת גרסת Home Assistant 2026.12.2 ומעלה. הוסיפו את `genie_floorplan:` ל־`configuration.yaml` אם השורה עדיין לא קיימת, בדקו את תקינות ההגדרות והפעילו מחדש את Home Assistant.
+3. **מוסיפים את הכרטיסים.** רשמו את `/genie-floorplan/card.js` כ־JavaScript Module במשאבי הדשבורד (Dashboard Resources), ואז [הוסיפו את כרטיסי התצוגה והעריכה](docs/ha-local.md#visual-editor) עם אותו מזהה `home`. התחילו בדוגמה הדמיונית.
 
 ## מדריך וידאו: עורכים קומה ראשונה
 
@@ -52,9 +52,23 @@ https://github.com/user-attachments/assets/2d4558e5-93b9-4ffe-8424-ebb949a220ff
 
 ## התקנה
 
-### התקנה דרך HACS
+### התקנה מהקטלוג של HACS
 
-הוסיפו את `https://github.com/ofershap/genie-floorplan` ל־HACS כמאגר מותאם מסוג **Integration**, ואז התקינו את הגרסה הציבורית האחרונה. המשיכו לפי [הערות HACS](docs/hacs-install.md) ו[מדריך ההתקנה](docs/ha-local.md). ההגשה לקטלוג הרשמי בתהליך; עדיין אין כאן רישום כברירת מחדל.
+פתחו את HACS ב־Home Assistant, חפשו את **Genie FloorWish** (סוג **Integration**) ובחרו **Download**. הפרויקט כלול בקטלוג הרשמי של HACS, ואין צורך להוסיף מאגר מותאם.
+
+### מאגר מותאם ב־HACS (אפשרות נוספת)
+
+אם אתם מעדיפים להוסיף את המאגר בעצמכם, הוסיפו את `https://github.com/ofershap/genie-floorplan` ל־HACS כמאגר מותאם מסוג **Integration**, ואז הורידו אותו.
+
+### השלמת ההתקנה דרך HACS
+
+לאחר ההורדה באחת משתי הדרכים, הוסיפו את השורה הבאה ל־`configuration.yaml` אם היא עדיין לא קיימת:
+
+```yaml
+genie_floorplan:
+```
+
+בדקו את תקינות ההגדרות, הפעילו מחדש את Home Assistant ורשמו את `/genie-floorplan/card.js` כ־JavaScript Module במשאבי הדשבורד (Dashboard Resources). המשיכו לפי [מדריך ההתקנה דרך HACS](docs/hacs-install.md) להשלמת הגדרת הבית.
 
 ### התקנה ידנית
 

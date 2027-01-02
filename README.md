@@ -1,6 +1,6 @@
 # Genie FloorWish
 
-[עברית](README.he.md) · [Live demo](https://ofershap.github.io/genie-floorplan/) · [Set up in Home Assistant](docs/ha-local.md) · [HACS notes](docs/hacs-install.md) · [Wall tablet setup](docs/wall-tablet.md)
+[עברית](README.he.md) · [Live demo](https://ofershap.github.io/genie-floorplan/) · [Set up in Home Assistant](docs/ha-local.md) · [HACS installation](docs/hacs-install.md) · [Wall tablet setup](docs/wall-tablet.md)
 
 **An interactive 3D floor plan dashboard for Home Assistant.** Tap a light and watch the room brighten. Drag a shutter to 38% and see the target while it moves. Switch floors without leaving the map. Try it on a phone or wall tablet in English or Hebrew.
 
@@ -8,7 +8,7 @@ Start with a floor plan and room photos. An AI agent can help create the artwork
 
 [![Build your home with AI](https://img.shields.io/badge/Build%20your%20home%20with%20AI-Setup%20guide-137C73?style=for-the-badge)](AI-SETUP.md)
 
-[![HACS custom repository](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://www.hacs.xyz/docs/faq/custom_repositories/) [![Home Assistant 2026.12.2+](https://img.shields.io/badge/Home%20Assistant-2026.12.2%2B-41BDF5)](https://www.home-assistant.io/) [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![HACS default catalog](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](docs/hacs-install.md) [![Home Assistant 2026.12.2+](https://img.shields.io/badge/Home%20Assistant-2026.12.2%2B-41BDF5)](https://www.home-assistant.io/) [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![HACS validation](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hacs.yml) [![Hassfest validation](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/ofershap/genie-floorplan/actions/workflows/hassfest.yml)
 
 [![Genie FloorWish demo with room lighting and shutter controls on a Home Assistant floor plan](docs/screens/release-hero.png)](https://ofershap.github.io/genie-floorplan/)
@@ -16,8 +16,8 @@ Start with a floor plan and room photos. An AI agent can help create the artwork
 ## Quick start
 
 1. **Try it.** Open the [live demo](https://ofershap.github.io/genie-floorplan/) to use the fictional map without installing anything.
-2. **Install it.** Add the project as a custom **Integration** in HACS, or [install it manually](docs/ha-local.md). Use Home Assistant 2026.12.2 or later.
-3. **Add your cards.** Register `/genie-floorplan/card.js`, then [add the reader and editor](docs/ha-local.md#visual-editor) with the same `home` ID. Start with the fictional example.
+2. **Install it.** In HACS, search for **Genie FloorWish** and download the integration, or [install it manually](docs/ha-local.md). Use Home Assistant 2026.12.2 or later. Add `genie_floorplan:` to `configuration.yaml` if it is not already present, check the configuration, and restart Home Assistant.
+3. **Add your cards.** Register `/genie-floorplan/card.js` as a JavaScript Module in Dashboard Resources, then [add the reader and editor](docs/ha-local.md#visual-editor) with the same `home` ID. Start with the fictional example.
 
 ## Watch: edit your first floor
 
@@ -48,19 +48,21 @@ Open the [live demo](https://ofershap.github.io/genie-floorplan/) or download [t
 
 ### HACS default store
 
-In Home Assistant, open HACS, search Integrations for **Genie FloorWish**, and download it.
+Open HACS in Home Assistant, search for **Genie FloorWish** (type: **Integration**), and select **Download**. The project is included in the HACS default catalog; no custom repository is required.
 
-### HACS custom repository
+### HACS custom repository (optional)
 
-To add it manually, add `https://github.com/ofershap/genie-floorplan` to HACS as a custom **Integration** repository, then install it.
+If you prefer to add the repository manually, add `https://github.com/ofershap/genie-floorplan` to HACS as a custom **Integration** repository, then download it.
 
-After installation, add this to `configuration.yaml`, check the configuration, and restart Home Assistant:
+### Complete the HACS setup
+
+After downloading via either HACS method, add this to `configuration.yaml` if it is not already present:
 
 ```yaml
 genie_floorplan:
 ```
 
-Follow the [HACS notes](docs/hacs-install.md) and [local setup](docs/ha-local.md).
+Check the configuration, restart Home Assistant, and register `/genie-floorplan/card.js` as a JavaScript Module in Dashboard Resources. Follow the [HACS installation guide](docs/hacs-install.md) to finish setting up your home.
 
 ### Manual setup
 
